@@ -1,4 +1,4 @@
-<x-layouts.app :title="'All Scan Results'">
+<x-layouts.app :title="$pageTitle ?? 'All Scan Results'">
 
 @push('styles')
     <style>
@@ -55,7 +55,7 @@
     <button class="btn" type="button" id="exportPdf" onclick="downloadExport('pdf')">Export PDF</button>
 </div>
 
-<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;" data-filter-panel data-filter-reload="applyFilter">
     <div style="width:130px;"><label class="form-label">Plant</label><select id="filterPlant" class="form-control"><option value="">All</option>@foreach($plants as $plant)<option value="{{ $plant->id }}">{{ $plant->name }}</option>@endforeach</select></div>
     <div style="width:130px;">
         <label class="form-label">Location</label>
@@ -139,7 +139,7 @@
         </colgroup>
         <thead>
             <tr>
-                <th>No</th><th>QR code</th><th>Material</th><th>Shape</th><th>T</th><th>W</th><th>D</th><th>L</th><th>Lot</th><th>Qty</th><th>User</th><th>Plant</th><th>Location</th><th>Time</th><th>Status</th><th>Action</th>
+                <th>No</th><th>QR code</th><th>Material</th><th>Shape</th><th>T</th><th>W</th><th>OD</th><th>ID</th><th>D</th><th>L</th><th>Lot</th><th>Qty</th><th>Kg</th><th>User</th><th>Plant</th><th>Location</th><th>Time</th><th>Status</th><th>Action</th>
             </tr>
         </thead>
     </table>
@@ -178,30 +178,36 @@
         #adminScanTable td:nth-child(7),
         #adminScanTable th:nth-child(8),
         #adminScanTable td:nth-child(8),
+        #adminScanTable th:nth-child(9),
+        #adminScanTable td:nth-child(9),
         #adminScanTable th:nth-child(10),
         #adminScanTable td:nth-child(10),
-        #adminScanTable th:nth-child(15),
-        #adminScanTable td:nth-child(15) {
+        #adminScanTable th:nth-child(12),
+        #adminScanTable td:nth-child(12),
+        #adminScanTable th:nth-child(13),
+        #adminScanTable td:nth-child(13),
+        #adminScanTable th:nth-child(18),
+        #adminScanTable td:nth-child(18) {
             text-align: center;
             padding-left: 4px;
             padding-right: 4px;
         }
 
-        #adminScanTable th:nth-child(16),
-        #adminScanTable td:nth-child(16) {
+        #adminScanTable th:nth-child(19),
+        #adminScanTable td:nth-child(19) {
             overflow: visible;
             text-overflow: clip;
             padding-left: 6px;
             padding-right: 6px;
         }
 
-        #adminScanTable th:nth-child(14),
-        #adminScanTable td:nth-child(14) {
+        #adminScanTable th:nth-child(17),
+        #adminScanTable td:nth-child(17) {
             padding-right: 12px;
         }
 
-        #adminScanTable th:nth-child(15),
-        #adminScanTable td:nth-child(15) {
+        #adminScanTable th:nth-child(18),
+        #adminScanTable td:nth-child(18) {
             padding-left: 8px;
         }
 
@@ -377,10 +383,14 @@
         const plantOptions = @json($plants->map(fn($plant) => ['id' => $plant->id, 'label' => $plant->name])->values());
         const materialOptions = @json($materials->map(fn($material) => ['id' => $material->material_code, 'label' => $material->material_name])->values());
         const keteranganOptions = @json(collect($keteranganList)->map(fn($name) => ['id' => $name, 'label' => $name])->values());
-        const shapeCodeOptions = [{ id: 'RF', label: 'Flat' }, { id: 'RR', label: 'Round' }, { id: 'RH', label: 'Hollow' }];
+        const isFinishedGood = @json($isFinishedGood ?? false);
+        const shapeCodeOptions = isFinishedGood
+            ? [{ id: 'F', label: 'flat' }, { id: 'R', label: 'round' }, { id: 'H', label: 'hollow' }]
+            : [{ id: 'RF', label: 'flat' }, { id: 'RR', label: 'round' }, { id: 'RH', label: 'hollow' }];
+        const scanResultsRoutes = @json($routes ?? []);
         const scanResultsCsrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        const directExportExcelUrl = @json(route('admin.export.scan-results.excel'));
-        const directExportPdfUrl = @json(route('admin.export.scan-results.pdf'));
+        const directExportExcelUrl = scanResultsRoutes.exportExcel || @json(route('admin.export.scan-results.excel'));
+        const directExportPdfUrl = scanResultsRoutes.exportPdf || @json(route('admin.export.scan-results.pdf'));
 
          // ─── Searchable Filter Modal (scan-results) ───
         const _srchFilterCfg = {
@@ -439,6 +449,7 @@
             const trigger = document.getElementById(cfg.triggerId);
             trigger.textContent = label;
             trigger.classList.toggle('has-value', value !== '');
+            window.StoClearableFilters?.syncAll();
             closeSrchFilterModal(type);
         }
 
@@ -459,6 +470,7 @@
                 trigger.textContent = cfg.placeholder;
                 trigger.classList.remove('has-value');
             }
+            window.StoClearableFilters?.syncAll();
         }
 
         // Close on overlay click
@@ -501,25 +513,30 @@
                 serverSide: true,
                 scrollX: false,
                 autoWidth: false,
-                ajax: { url: '{{ route("admin.api.scan-results") }}', data: d => Object.assign(d, filters()) },
+                ajax: { url: scanResultsRoutes.datatable || '{{ route("admin.api.scan-results") }}', data: d => Object.assign(d, filters()) },
                 order: [],
                 pageLength: 25,
                 columnDefs: [
                     { targets: 0, width: '3%', className: 'dt-center' },
-                    { targets: 1, width: '12%' },
-                    { targets: [2, 3], width: '6%' },
-                    { targets: [4, 5, 6, 7, 9], width: '4%', className: 'dt-center' },
-                    { targets: 8, width: '6%' },
-                    { targets: 10, width: '7%' },
-                    { targets: [11, 12], width: '6%' },
-                    { targets: 13, width: '11%' },
-                    { targets: 14, width: '8%', className: 'dt-center' },
-                    { targets: 15, width: '9%', orderable: false },
+                    { targets: 1, width: '10%' },
+                    { targets: [2, 3], width: '5%' },
+                    { targets: [4, 5, 6, 7, 8, 9, 11], width: '3.5%', className: 'dt-center' },
+                    { targets: 10, width: '5.5%' },
+                    { targets: 12, width: '4.5%', className: 'dt-center' },
+                    { targets: 13, width: '6%' },
+                    { targets: [14, 15], width: '5.5%' },
+                    { targets: 16, width: '9%' },
+                    { targets: 17, width: '7%', className: 'dt-center' },
+                    { targets: 18, width: '8%', orderable: false },
                 ],
                 columns: [
                     { data: 'no', orderable: false }, { data: 'barcode_material'}, { data: 'material_name' }, { data: 'shape_name' },
-                    { data: 'thickness', render: d => d ?? '-' }, { data: 'width', render: d => d ?? '-' }, { data: 'diameter', render: d => d ?? '-' }, { data: 'length' },
-                    { data: 'lot_number'}, { data: 'qty' }, { data: 'user' }, { data: 'plant' }, { data: 'location_name' }, { data: 'created_at', render: d => `<span class="scan-time" title="${escapeAttr(d)}">${escapeHtml(d)}</span>` },
+                    { data: 'thickness', render: d => d ?? '-' }, { data: 'width', render: d => d ?? '-' },
+                    { data: 'd_outer', render: d => d ?? '-' }, { data: 'd_inner', render: d => d ?? '-' },
+                    { data: 'diameter', render: d => d ?? '-' }, { data: 'length' },
+                    { data: 'lot_number'}, { data: 'qty' },
+                    { data: 'total_kg', render: d => formatKgCell(d) },
+                    { data: 'user' }, { data: 'plant' }, { data: 'location_name' }, { data: 'created_at', render: d => `<span class="scan-time" title="${escapeAttr(d)}">${escapeHtml(d)}</span>` },
                     { data: 'keterangan', render: d => `<span class="badge status-badge ${d === 'OK' ? 'badge-valid' : 'badge-invalid'}">${escapeHtml(d)}</span>` },
                     { data: null, orderable: false, render: row => {
                         window.scanResultRows[row.id] = row;
@@ -579,6 +596,7 @@
             $('#filterSto,#filterPlant,#filterLocation,#filterUser,#filterMaterial,#filterDateFrom,#filterDateTo').val('');
             _srchFilterReset('location');
             _srchFilterReset('material');
+            window.StoClearableFilters?.syncAll();
 
             const locationSelect = document.getElementById('filterLocation');
             if (locationSelect) {
@@ -604,6 +622,7 @@
             tbody.prepend(mainRow);
             activeEditor = { mode: 'create', id: null, mainRow, originalPayload: payloadSnapshot(createData) };
             attachInlineEvents();
+            activeEditor.originalPayload = payloadSnapshot(scanPayload());
             mainRow.find('[data-field="barcode_material"]').trigger('focus');
         }
 
@@ -625,6 +644,7 @@
             parentRow.after(mainRow);
             activeEditor = { mode: 'edit', id, mainRow, originalPayload: payloadSnapshot(normalized) };
             attachInlineEvents();
+            activeEditor.originalPayload = payloadSnapshot(scanPayload());
             mainRow.find('[data-field="barcode_material"]').trigger('focus');
         }
 
@@ -640,9 +660,9 @@
             clearInlineErrors();
 
             const isEdit = mode === 'edit';
-            // Relative URL keeps the application's current base path (for example /adasi_sto_test/public).
-            const apiUrl = 'api/scan-results';
-            const url = isEdit ? `${apiUrl}/${encodeURIComponent(id)}` : apiUrl;
+            const storeUrl = scanResultsRoutes.store || 'api/scan-results';
+            const updateBase = (scanResultsRoutes.updateBase || 'api/scan-results').replace(/\/$/, '');
+            const url = isEdit ? `${updateBase}/${encodeURIComponent(id)}` : storeUrl;
             const headers = requestHeaders();
 
             fetch(url, {
@@ -690,6 +710,8 @@
                 shape_name: fieldValue('shape_name'),
                 thickness: valueOrNull('thickness'),
                 width: valueOrNull('width'),
+                d_outer: valueOrNull('d_outer'),
+                d_inner: valueOrNull('d_inner'),
                 diameter: valueOrNull('diameter'),
                 length: fieldValue('length'),
                 keterangan: fieldValue('keterangan'),
@@ -769,13 +791,18 @@
                         ${selectField('material_code', materialOptions, data.material_code, 'wide js-material-select')}
                         ${hiddenField('material_name', data.material_name)}
                     </td>
-                    <td>${selectField('shape_code', shapeCodeOptions, data.shape_code, 'js-shape-select')}${hiddenField('shape_name', data.shape_name)}</td>
+                    <td>${isFinishedGood
+                        ? `${selectField('shape_letter', shapeCodeOptions, (data.shape_code || '').length === 2 ? data.shape_code.charAt(1).toUpperCase() : (data.shape_code || ''), 'js-shape-select')}${hiddenField('shape_code', data.shape_code)}${hiddenField('shape_name', data.shape_name)}`
+                        : `${selectField('shape_code', shapeCodeOptions, data.shape_code, 'js-shape-select')}${hiddenField('shape_name', data.shape_name)}`}</td>
                     <td>${numberField('thickness', data.thickness)}</td>
                     <td>${numberField('width', data.width)}</td>
+                    <td>${numberField('d_outer', data.d_outer)}</td>
+                    <td>${numberField('d_inner', data.d_inner)}</td>
                     <td>${numberField('diameter', data.diameter)}</td>
                     <td>${numberField('length', data.length)}</td>
                     <td>${textField('lot_number', data.lot_number, 'wide')}</td>
                     <td>${numberField('qty', data.qty, 'compact')}</td>
+                    <td>${escapeHtml(formatKgCell(data.total_kg))}</td>
                     <td>${selectField('user_id', userOptions, data.user_id, 'wide')}</td>
                     <td>${selectField('plant_id', plantOptions, data.plant_id, 'wide')}</td>
                     <td>${textField('location_name', data.location_name, 'wide')}</td>
@@ -825,25 +852,48 @@
             });
 
             const shapeSelect = activeEditor.mainRow.find('.js-shape-select');
-            shapeSelect.on('change', function() {
-                const shapeVal = this.value;
-                activeEditor.mainRow.find('[data-field="shape_name"]').val(shapeVal === 'RR' ? 'Round' : (shapeVal === 'RF' ? 'Flat' : (shapeVal === 'RH' ? 'Hollow' : '')));
+            const syncShapeFields = () => {
+                const shapeVal = String(shapeSelect.val() || '').toUpperCase();
+                const shapeLetter = isFinishedGood
+                    ? shapeVal
+                    : (shapeVal.length === 2 ? shapeVal.charAt(1) : shapeVal);
+
+                activeEditor.mainRow.find('[data-field="shape_name"]').val(
+                    shapeLetter === 'R' ? 'round' : (shapeLetter === 'F' ? 'flat' : (shapeLetter === 'H' ? 'hollow' : ''))
+                );
+
+                if (isFinishedGood) {
+                    const barcodeMat = String(activeEditor.mainRow.find('[data-field="barcode_material"]').val() || '').trim().toUpperCase();
+                    const currentCode = String(activeEditor.mainRow.find('[data-field="shape_code"]').val() || '').trim().toUpperCase();
+                    const prefix = /^[A-Z]/.test(barcodeMat)
+                        ? barcodeMat.charAt(0)
+                        : (/^[A-Z][FRH]$/.test(currentCode) ? currentCode.charAt(0) : 'F');
+                    activeEditor.mainRow.find('[data-field="shape_code"]').val(shapeLetter ? `${prefix}${shapeLetter}` : '');
+                }
 
                 const thickness = activeEditor.mainRow.find('[data-field="thickness"]');
                 const width = activeEditor.mainRow.find('[data-field="width"]');
+                const dOuter = activeEditor.mainRow.find('[data-field="d_outer"]');
+                const dInner = activeEditor.mainRow.find('[data-field="d_inner"]');
                 const diameter = activeEditor.mainRow.find('[data-field="diameter"]');
 
-                thickness.prop('disabled', false).css('background', '');
-                width.prop('disabled', false).css('background', '');
-                diameter.prop('disabled', false).css('background', '');
+                [thickness, width, dOuter, dInner, diameter].forEach(input => {
+                    input.prop('disabled', false).css('background', '');
+                });
 
-                if (shapeVal === 'RF' || shapeVal === 'RH') {
-                    diameter.prop('disabled', true).val('').css('background', '#e9ecef');
-                } else if (shapeVal === 'RR') {
-                    thickness.prop('disabled', true).val('').css('background', '#e9ecef');
-                    width.prop('disabled', true).val('').css('background', '#e9ecef');
+                if (shapeLetter === 'F') {
+                    [dOuter, dInner, diameter].forEach(input => input.prop('disabled', true).val('').css('background', '#e9ecef'));
+                } else if (shapeLetter === 'H') {
+                    [thickness, width, diameter].forEach(input => input.prop('disabled', true).val('').css('background', '#e9ecef'));
+                } else if (shapeLetter === 'R') {
+                    [thickness, width, dOuter, dInner].forEach(input => input.prop('disabled', true).val('').css('background', '#e9ecef'));
                 }
-            });
+            };
+
+            shapeSelect.on('change', syncShapeFields);
+            if (isFinishedGood) {
+                activeEditor.mainRow.find('[data-field="barcode_material"]').on('input change', syncShapeFields);
+            }
 
             // Trigger initial shape logic
             shapeSelect.trigger('change');
@@ -908,8 +958,11 @@
                 shape_name: '',
                 thickness: null,
                 width: null,
+                d_outer: null,
+                d_inner: null,
                 diameter: null,
                 length: '',
+                total_kg: null,
                 keterangan: '',
                 scan_source: '',
                 created_at: '',
@@ -938,8 +991,11 @@
                 shape_name: row.shape_name ?? '',
                 thickness: row.thickness ?? null,
                 width: row.width ?? null,
+                d_outer: row.d_outer ?? null,
+                d_inner: row.d_inner ?? null,
                 diameter: row.diameter ?? null,
                 length: row.length ?? '',
+                total_kg: row.total_kg ?? null,
                 keterangan: row.keterangan ?? '',
                 scan_source: row.scan_source ?? '',
                 created_at: toDateTimeLocal(row.created_at),
@@ -960,8 +1016,15 @@
             return {
                 user_id: '', sto_code_id: '', plant_id: '', location_name: '', barcode_raw: '', barcode_material: '',
                 lot_number: '', qty: '', material_code: '', material_name: '', shape_code: '', shape_name: '',
-                thickness: '', width: '', diameter: '', length: '', keterangan: '', scan_source: '', created_at: '',
+                thickness: '', width: '', d_outer: '', d_inner: '', diameter: '', length: '', keterangan: '', scan_source: '', created_at: '',
             };
+        }
+
+        function formatKgCell(value) {
+            if (value === null || value === undefined || value === '') return '-';
+            const num = Number(value);
+            if (!Number.isFinite(num)) return '-';
+            return String(Number(num.toFixed(4)));
         }
 
         function fieldValue(field) {
@@ -985,7 +1048,8 @@
         function deleteRow(id, barcode) {
             confirmAction(`Apakah Anda yakin ingin menghapus data scan <b>${barcode}</b>?`, () => {
                 clearActiveEditor();
-                const deleteUrl = `api/scan-results/${encodeURIComponent(id)}`;
+                const deleteBase = (scanResultsRoutes.deleteBase || 'api/scan-results').replace(/\/$/, '');
+                const deleteUrl = `${deleteBase}/${encodeURIComponent(id)}`;
                 fetch(deleteUrl, { method: 'DELETE', headers: requestHeaders() })
                     .then(r => r.json()).then(payload => { if (payload.success) { showToast(payload.message); reloadTable(); } else showToast(payload.message || 'Gagal hapus', 'error'); });
             });

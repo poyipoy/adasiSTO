@@ -1,4 +1,4 @@
-<x-layouts.app :title="'History Delete Barcode'">
+<x-layouts.app :title="$pageTitle ?? 'History Delete Barcode'">
 @push('styles')
 <style>
     .delete-history-filters { display:grid; grid-template-columns:repeat(6,minmax(130px,1fr)); gap:10px; align-items:end; }
@@ -6,7 +6,6 @@
     .delete-history-detail div { min-width:0; }
     .delete-history-detail span { display:block; color:var(--text-secondary); font-size:11px; margin-bottom:3px; }
     .delete-history-detail strong { display:block; overflow-wrap:anywhere; }
-    .delete-history-snapshot { margin-top:14px; padding:10px; max-height:220px; overflow:auto; background:#f6f7f9; border:1px solid var(--border-light); font-size:11px; white-space:pre-wrap; }
     @media (max-width: 900px) {
         .delete-history-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
         .delete-history-detail { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -20,9 +19,11 @@
 <div class="enterprise-toolbar">
     <button class="btn btn-icon" type="button" onclick="reloadDeleteHistory()">Refresh</button>
     <button class="btn btn-icon" type="button" onclick="resetDeleteHistoryFilters()">Reset</button>
+    <div class="toolbar-sep"></div>
+    <button class="btn btn-success" type="button" id="exportDeleteHistoryExcel" onclick="downloadDeleteHistoryExport()">Export Excel</button>
 </div>
 
-<div class="card" style="border-top:0;">
+<div class="card" style="border-top:0;" data-filter-panel data-filter-reload="applyDeleteHistoryFilters">
     <div class="delete-history-filters">
         <div>
             <label class="form-label" for="historyPlant">Plant</label>
@@ -76,7 +77,7 @@
     <table id="deleteHistoryTable" class="table-enterprise" style="width:100%;">
         <thead>
             <tr>
-                <th>No</th><th>QR Code</th><th>Material</th><th>Shape</th><th>Size</th>
+                <th>No</th><th>QR Code</th><th>Material</th><th>Shape</th><th>Size</th><th>Kg</th>
                 <th>Owner</th><th>Plant</th><th>Location</th><th>Deleted By</th><th>Source</th>
                 <th>Scan Time</th><th>Deleted Time</th><th>Action</th>
             </tr>
@@ -92,7 +93,6 @@
         </div>
         <div class="modal-body">
             <div id="deleteHistoryDetail" class="delete-history-detail"></div>
-            <pre id="deleteHistorySnapshot" class="delete-history-snapshot"></pre>
         </div>
         <div class="modal-footer">
             <button class="btn" type="button" onclick="closeDeleteHistoryDetail()">Close</button>
@@ -103,8 +103,10 @@
 @push('scripts')
 <script>
     let deleteHistoryTable;
-    const deleteHistoryApi = @json(route('api.history.delete-barcode'));
-    const deleteHistoryDetailBase = @json(url('/api/history/delete-barcode'));
+    const deleteHistoryRoutes = @json($routes ?? []);
+    const deleteHistoryApi = deleteHistoryRoutes.datatable || @json(route('api.history.delete-barcode'));
+    const deleteHistoryDetailBase = deleteHistoryRoutes.detailBase || @json(url('/api/history/delete-barcode'));
+    const deleteHistoryExportUrl = deleteHistoryRoutes.exportExcel || @json(route('history.delete-barcode.export.excel'));
 
     function escapeDeleteHistory(value) {
         return String(value ?? '-').replace(/[&<>"']/g, char => ({
@@ -129,7 +131,42 @@
     function resetDeleteHistoryFilters() {
         $('#historyPlant,#historyLocation,#historyActor,#historySource,#historyDateFrom,#historyDateTo').val('');
         $('#historyLocation option').prop('disabled', false);
+        window.StoSearchableLocationSelect?.refresh('#historyLocation');
+        window.StoClearableFilters?.syncAll();
         deleteHistoryTable.search('').order([]).ajax.reload(null, true);
+    }
+
+    function downloadDeleteHistoryExport() {
+        const btn = document.getElementById('exportDeleteHistoryExcel');
+        if (btn?.disabled) return;
+        const origText = btn ? btn.textContent : 'Export Excel';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Mengunduh...';
+        }
+        const params = new URLSearchParams();
+        const filters = Object.assign(deleteHistoryFilters(), {
+            search: deleteHistoryTable ? deleteHistoryTable.search() : ''
+        });
+        Object.entries(filters).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && String(val).trim() !== '') {
+                params.set(key, String(val));
+            }
+        });
+        const query = params.toString();
+        window.location.href = query ? `${deleteHistoryExportUrl}?${query}` : deleteHistoryExportUrl;
+        setTimeout(() => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }, 1800);
+    }
+
+    function formatDeleteKgCell(value) {
+        if (value === null || value === undefined || value === '') return '-';
+        const num = Number(value);
+        return Number.isFinite(num) ? new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(num) : '-';
     }
 
     async function showDeleteHistoryDetail(id) {
@@ -138,17 +175,19 @@
             const payload = await response.json();
             if (!response.ok) throw payload;
             const item = payload.data;
+            const totalKgText = formatDeleteKgCell(item.total_kg);
             const fields = [
                 ['QR Code', item.barcode_material], ['Raw Barcode', item.barcode_raw], ['Material', `${item.material_name || '-'} (${item.material_code || '-'})`],
-                ['Shape / Size', `${item.shape_name || '-'} / ${item.size || '-'}`], ['Lot / Qty', `${item.lot_number || '-'} / ${item.qty || 0} pcs`], ['Keterangan', item.keterangan],
-                ['Original Owner', item.original_user_name], ['Plant / Location', `${item.plant_name || '-'} / ${item.location_name || '-'}`], ['STO', item.sto_code],
-                ['Deleted By', item.deleted_by_name], ['Source', item.deletion_source], ['Reason', item.deletion_reason || '-'],
-                ['Original Scan Time', item.original_scanned_at], ['Deleted Time', item.deleted_at], ['Original Scan ID', item.original_scan_result_id]
+                ['Shape / Size', `${item.shape_name || '-'} / ${item.size || '-'}`], ['Lot / Qty', `${item.lot_number || '-'} / ${item.qty || 0} pcs`],
+                ['Total Kg', totalKgText === '-' ? '-' : `${totalKgText} kg`], ['Keterangan', item.keterangan],
+                ['Scan Source', item.scan_source || '-'], ['Original Owner', item.original_user_name], ['Plant / Location', `${item.plant_name || '-'} / ${item.location_name || '-'}`],
+                ['STO', item.sto_code], ['Deleted By', item.deleted_by_name], ['Source', item.deletion_source],
+                ['Reason', item.deletion_reason || '-'], ['Original Scan Time', item.original_scanned_at], ['Deleted Time', item.deleted_at],
+                ['Original Scan ID', item.original_scan_result_id]
             ];
             document.getElementById('deleteHistoryDetail').innerHTML = fields.map(field =>
                 `<div><span>${escapeDeleteHistory(field[0])}</span><strong>${escapeDeleteHistory(field[1])}</strong></div>`
             ).join('');
-            document.getElementById('deleteHistorySnapshot').textContent = JSON.stringify(item.snapshot || {}, null, 2);
             $('#deleteHistoryDetailModal').addClass('active');
         } catch (error) {
             Swal.fire('Gagal', error.message || 'Detail history gagal dimuat.', 'error');
@@ -165,6 +204,8 @@
                 if (!this.value) return;
                 this.disabled = !!plantId && String(this.dataset.plantId) !== String(plantId);
             });
+            window.StoSearchableLocationSelect?.refresh('#historyLocation');
+            window.StoClearableFilters?.syncAll();
         });
 
         deleteHistoryTable = $('#deleteHistoryTable').DataTable({
@@ -179,6 +220,7 @@
                 { data: 'material_name' },
                 { data: 'shape_name' },
                 { data: 'size' },
+                { data: 'total_kg', render: d => formatDeleteKgCell(d) },
                 { data: 'original_user_name' },
                 { data: 'plant_name' },
                 { data: 'location_name' },

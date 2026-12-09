@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MaterialWeightService;
 use App\Services\ShapeFormatter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -30,6 +31,8 @@ class BarcodeRequest extends Model
         'thickness',
         'width',
         'diameter',
+        'd_inner',
+        'd_outer',
         'length',
         'lot_number',
         'qty',
@@ -48,6 +51,8 @@ class BarcodeRequest extends Model
         'thickness' => 'integer',
         'width' => 'integer',
         'diameter' => 'integer',
+        'd_inner' => 'integer',
+        'd_outer' => 'integer',
         'length' => 'integer',
         'qty' => 'integer',
         'print_count' => 'integer',
@@ -111,15 +116,15 @@ class BarcodeRequest extends Model
      */
     public function getSizeAttribute(): string
     {
-        if (in_array($this->shape_code, ['RF', 'RH'])) {
-            return "{$this->thickness} x {$this->width} x {$this->length}";
-        }
-
-        if ($this->shape_code === 'RR') {
-            return "{$this->diameter} x {$this->length}";
-        }
-
-        return '-';
+        return MaterialWeightService::formatSize(
+            $this->shape_code,
+            $this->thickness,
+            $this->width,
+            $this->diameter,
+            $this->d_inner,
+            $this->d_outer,
+            $this->length,
+        );
     }
 
     /**
@@ -130,17 +135,9 @@ class BarcodeRequest extends Model
      */
     public function getLabelDescriptionAttribute(): string
     {
-        if (in_array($this->shape_code, ['RF', 'RH'])) {
-            $shapeName = ShapeFormatter::name($this->shape_code, $this->shape_name);
+        $shapeName = ShapeFormatter::name($this->shape_code, $this->shape_name);
 
-            return "{$shapeName} {$this->thickness} x {$this->width} x {$this->length}";
-        }
-
-        if ($this->shape_code === 'RR') {
-            return ShapeFormatter::name('RR')." \u{2300}{$this->diameter} x {$this->length}";
-        }
-
-        return $this->shape_name.' '.$this->getSizeAttribute();
+        return "{$shapeName} {$this->size}";
     }
 
     /**

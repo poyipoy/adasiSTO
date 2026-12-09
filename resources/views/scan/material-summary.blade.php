@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Material Summary'">
+<x-layouts.app :title="($isFinishedGood ?? false) ? 'Material Summary Finished Good' : 'Material Summary'">
 
 @push('styles')
     <style>
@@ -42,10 +42,53 @@
             color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .srch-filter-trigger.has-value { color: var(--primary); font-weight: 600; }
+        .material-summary-total-bar {
+            display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+            margin: 0; padding: 0; background: transparent; border: 0;
+        }
+        #summaryTable_wrapper .dataTables_filter {
+            display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
+        }
+        #summaryTable_wrapper .dataTables_filter label {
+            margin: 0; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .material-summary-total-box {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 8px; border: 1px solid var(--border); border-radius: 2px; background: var(--table-header-bg);
+            line-height: 1.2;
+        }
+        .material-summary-scope {
+            flex-basis: 100%; margin: 0; font-size: 12px; color: var(--text-secondary);
+        }
+        /* The table scrolls sideways on mobile; keep the empty message inside the visible area. */
+        .material-summary-empty {
+            display: block; position: sticky; left: 0;
+            width: min(480px, calc(100vw - 72px));
+            white-space: normal; text-align: left;
+        }
+        .material-summary-total-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+        .material-summary-total-value { font-size: 12px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+        @media (max-width: 768px) {
+            #summaryTable_wrapper .dataTables_filter {
+                display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+            }
+            #summaryTable_wrapper .dataTables_filter label {
+                width: 100%; justify-content: space-between;
+            }
+            .material-summary-total-bar { width: 100%; }
+            .material-summary-total-box { flex: 1 1 auto; justify-content: space-between; }
+        }
     </style>
 @endpush
 
-<div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+<div class="enterprise-toolbar">
+    <button class="btn btn-icon" type="button" onclick="reloadMaterialSummary()">Refresh</button>
+    <button class="btn btn-icon" type="button" onclick="resetMaterialSummaryFilters()">Reset</button>
+    <div class="toolbar-sep"></div>
+    <button class="btn btn-success" type="button" id="exportMaterialSummaryExcel" onclick="downloadMaterialSummaryExport()">Export Excel</button>
+</div>
+
+<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;" data-filter-panel data-filter-reload="applyMaterialSummaryFilters">
     <div style="width:150px;">
         <label class="form-label">Plant</label>
         <select id="filterPlant" class="form-control">
@@ -71,14 +114,23 @@
         <label class="form-label">Shape</label>
         <select id="filterShape" class="form-control">
             <option value="">All</option>
-            <option value="RF">Flat (RF)</option>
-            <option value="RR">Round (RR)</option>
-            <option value="RH">Hollow (RH)</option>
+            @if($isFinishedGood ?? false)
+                <option value="flat">flat</option>
+                <option value="round">round</option>
+                <option value="hollow">hollow</option>
+            @else
+                <option value="RF">flat (RF)</option>
+                <option value="RR">round (RR)</option>
+                <option value="RH">hollow (RH)</option>
+            @endif
         </select>
     </div>
     <div style="width:150px;"><label class="form-label">Date From</label><input type="date" id="filterDateFrom" class="form-control"></div>
     <div style="width:150px;"><label class="form-label">Date To</label><input type="date" id="filterDateTo" class="form-control"></div>
-    <button class="btn btn-primary" onclick="summaryTable.ajax.reload()">Filter</button>
+    <button class="btn btn-primary" type="button" onclick="applyMaterialSummaryFilters()">Filter</button>
+    <p class="material-summary-scope">
+        Menampilkan scan {{ ($isFinishedGood ?? false) ? 'Finished Good' : 'Raw Material' }} {{ ($isGlobalScope ?? false) ? 'seluruh operator' : 'milik Anda' }} di STO aktif.
+    </p>
 </div>
 
 <div id="srchFilterLocationModal" class="srch-filter-overlay" style="display:none;">
@@ -96,6 +148,17 @@
     </div>
 </div>
 
+<div class="material-summary-total-bar">
+    <div class="material-summary-total-box" aria-live="polite">
+        <span class="material-summary-total-label">Total Scan</span>
+        <strong id="materialSummaryTotalScan" class="material-summary-total-value">0</strong>
+    </div>
+    <div class="material-summary-total-box" aria-live="polite">
+        <span class="material-summary-total-label">Total Kg</span>
+        <strong id="materialSummaryTotalKg" class="material-summary-total-value">0</strong>
+    </div>
+</div>
+
 <div class="table-container" style="border-top:0;">
     <table id="summaryTable" class="table-enterprise" style="width:100%;">
         <thead>
@@ -110,6 +173,7 @@
                 <th>Size</th>
                 <th>Qty Total</th>
                 <th>Total Scan Count</th>
+                <th>Kg</th>
             </tr>
         </thead>
     </table>
@@ -118,6 +182,7 @@
 @push('scripts')
 <script>
     let summaryTable;
+    const summaryExportUrl = @json(route('scan.material-summary.export.excel'));
     const _srchFilterCfg = {
         location: {
             selectId: 'filterLocation', triggerId: 'filterLocationTrigger',
@@ -169,6 +234,7 @@
         const trigger = document.getElementById(cfg.triggerId);
         trigger.textContent = label;
         trigger.classList.toggle('has-value', value !== '');
+        window.StoClearableFilters?.syncAll();
         closeSrchFilterModal(type);
     }
 
@@ -179,6 +245,63 @@
             const label = (child.dataset.label || '').toLowerCase();
             child.style.display = label.includes(lower) ? '' : 'none';
         });
+    }
+
+    function materialSummaryFilterParams() {
+        const searchValue = summaryTable ? summaryTable.search() : '';
+        return {
+            plant_id: $('#filterPlant').val() || '',
+            location_id: $('#filterLocation').val() || '',
+            material_code: $('#filterMaterialCode').val() || '',
+            material_name: $('#filterMaterialName').val() || '',
+            shape_code: $('#filterShape').val() || '',
+            date_from: $('#filterDateFrom').val() || '',
+            date_to: $('#filterDateTo').val() || '',
+            search: searchValue || '',
+        };
+    }
+
+    function applyMaterialSummaryFilters() {
+        summaryTable?.ajax.reload(null, true);
+    }
+
+    function reloadMaterialSummary() {
+        summaryTable?.ajax.reload(null, false);
+    }
+
+    function resetMaterialSummaryFilters() {
+        $('#filterPlant,#filterMaterialCode,#filterMaterialName,#filterShape,#filterDateFrom,#filterDateTo').val('');
+        const locationSelect = document.getElementById('filterLocation');
+        if (locationSelect) {
+            Array.from(locationSelect.options).forEach(opt => opt.disabled = false);
+        }
+        srchFilterSelect('location', '', 'All');
+        window.StoClearableFilters?.syncAll();
+        if (summaryTable) {
+            summaryTable.search('').order([]).ajax.reload(null, true);
+        }
+    }
+
+    function downloadMaterialSummaryExport() {
+        const btn = document.getElementById('exportMaterialSummaryExcel');
+        if (btn?.disabled) return;
+        const origText = btn ? btn.textContent : 'Export Excel';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Mengunduh...';
+        }
+        const params = new URLSearchParams();
+        Object.entries(materialSummaryFilterParams()).forEach(([key, val]) => {
+            if (val !== '') params.set(key, val);
+        });
+        const query = params.toString();
+        window.location.href = query ? `${summaryExportUrl}?${query}` : summaryExportUrl;
+        setTimeout(() => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }, 1800);
     }
 
     $(document).ready(function() {
@@ -199,6 +322,9 @@
             }
         });
 
+        // Replace DataTables' native alert() with the page error state below.
+        $.fn.dataTable.ext.errMode = 'none';
+
         summaryTable = $('#summaryTable').DataTable({
             processing: true,
             serverSide: true,
@@ -217,7 +343,7 @@
             order: [],
             columns: [
                 { data: 'no', orderable: false },
-                { data: 'barcode_material', className: 'mono' },
+                { data: 'barcode_material' },
                 { data: 'material_code' },
                 { data: 'material_name' },
                 { data: 'plant' },
@@ -225,9 +351,45 @@
                 { data: 'shape_name' },
                 { data: 'size' },
                 { data: 'qty_total' },
-                { data: 'scan_count' }
+                { data: 'scan_count' },
+                { data: 'kg_total', render: d => {
+                    if (d === null || d === undefined || d === '') return '-';
+                    const num = Number(d);
+                    return Number.isFinite(num) ? new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(num) : '-';
+                } }
             ],
-            language: { emptyTable: 'Tidak ada data ditemukan.' }
+            language: {
+                emptyTable: '<span class="material-summary-empty">Belum ada scan pada STO aktif yang cocok dengan filter. Ubah filter atau lakukan scan dari menu Scanner.</span>',
+                zeroRecords: '<span class="material-summary-empty">Tidak ada data yang cocok dengan pencarian. Ubah kata kunci atau tekan Reset.</span>'
+            }
+        });
+
+        $('#summaryTable').on('error.dt', function () {
+            const swal = window.top.Swal || Swal;
+            swal.fire({
+                title: 'Gagal',
+                text: 'Gagal memuat Material Summary. Periksa koneksi lalu tekan Refresh.',
+                icon: 'error',
+                confirmButtonColor: '#2b2d30',
+                confirmButtonText: 'Tutup'
+            });
+        });
+
+        const summaryFilterEl = document.getElementById('summaryTable_filter');
+        const summaryTotalBar = document.querySelector('.material-summary-total-bar');
+        if (summaryFilterEl && summaryTotalBar) {
+            summaryFilterEl.prepend(summaryTotalBar);
+        }
+
+        $('#summaryTable').on('xhr.dt', function (e, settings, json) {
+            const el = document.getElementById('materialSummaryTotalScan');
+            if (el && json && typeof json.total_scan_count !== 'undefined') {
+                el.textContent = new Intl.NumberFormat('id-ID').format(Number(json.total_scan_count || 0));
+            }
+            const kgEl = document.getElementById('materialSummaryTotalKg');
+            if (kgEl && json && typeof json.total_kg !== 'undefined') {
+                kgEl.textContent = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(Number(json.total_kg || 0));
+            }
         });
     });
 </script>

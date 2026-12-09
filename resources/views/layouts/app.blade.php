@@ -10,8 +10,8 @@
     <link rel="apple-touch-icon" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
     <meta name="description" content="Sistem Stock Opname Material berbasis QR Code / Barcode">
 
-    {{-- Google Fonts --}}
-    <link rel="stylesheet" href="{{ asset('vendor/@fontsource/inter/index.css') }}">
+    {{-- Local Source Sans Pro Font (Adobe Fonts 2.045R-ro/1.095R-it) --}}
+    <link rel="stylesheet" href="{{ asset('vendor/source-sans-pro/source-sans-pro.css') }}">
 
     {{-- DataTables CSS --}}
     <link rel="stylesheet" href="{{ asset('vendor/datatables/jquery.dataTables.min.css') }}">
@@ -45,7 +45,7 @@
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Source Sans Pro', "Segoe UI", Arial, sans-serif;
             background: var(--bg-primary);
             color: var(--text-primary);
             min-height: 100vh;
@@ -312,7 +312,6 @@
         .stat-card .stat-value {
             font-size: 1.75rem;
             font-weight: 800;
-            font-family: 'JetBrains Mono', monospace;
             background: var(--accent-gradient);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -339,7 +338,7 @@
             cursor: pointer;
             transition: all 0.25s ease;
             text-decoration: none;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Source Sans Pro', "Segoe UI", Arial, sans-serif;
         }
 
         .btn-primary {
@@ -410,7 +409,7 @@
             border-radius: 10px;
             color: var(--text-primary);
             font-size: 0.875rem;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Source Sans Pro', "Segoe UI", Arial, sans-serif;
             transition: all 0.2s ease;
             outline: none;
         }
@@ -717,7 +716,7 @@
         ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.4); }
 
         /* ═══ MONOSPACE DATA ═══ */
-        .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+        .mono { font-size: 0.8rem; }
 
         .table-responsive {
             overflow-x: auto;

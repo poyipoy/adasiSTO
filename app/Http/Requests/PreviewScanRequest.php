@@ -8,7 +8,7 @@ class PreviewScanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isScanner() === true;
+        return $this->user()?->isOperator() === true;
     }
 
     public function rules(): array

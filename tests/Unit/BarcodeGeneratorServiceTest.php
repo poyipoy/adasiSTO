@@ -111,22 +111,39 @@ class BarcodeGeneratorServiceTest extends TestCase
         $built = $this->generator->build([
             'shape_code' => 'RH',
             'material_code' => 'A1',
-            'thickness' => 10,
-            'width' => 20,
+            'thickness' => null,
+            'width' => null,
             'diameter' => null,
+            'd_outer' => 20,
+            'd_inner' => 10,
             'length' => 30,
         ]);
 
         $this->assertTrue($built['valid']);
-        $this->assertSame('RHA1010-00200030B', $built['barcode_material']);
+        $this->assertSame('RHA1020-00100030B', $built['barcode_material']);
 
         $parsed = $this->parser->parse($built['barcode_material'].'|LOT-RH|1');
         $this->assertTrue($parsed['valid']);
         $this->assertSame('RH', $parsed['shape_code']);
-        $this->assertSame('HOLLOW', $parsed['shape_name']);
-        $this->assertSame(10, $parsed['thickness']);
-        $this->assertSame(20, $parsed['width']);
+        $this->assertSame('Hollow', $parsed['shape_name']);
+        $this->assertSame(20, $parsed['d_outer']);
+        $this->assertSame(10, $parsed['d_inner']);
         $this->assertSame(30, $parsed['length']);
+    }
+
+    #[Test]
+    public function rh_rejects_d_inner_greater_or_equal_d_outer(): void
+    {
+        $built = $this->generator->build([
+            'shape_code' => 'RH',
+            'material_code' => 'A1',
+            'd_outer' => 10,
+            'd_inner' => 20,
+            'length' => 30,
+        ]);
+
+        $this->assertFalse($built['valid']);
+        $this->assertNotEmpty($built['errors']);
     }
 
     #[Test]

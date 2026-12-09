@@ -9,6 +9,7 @@ use App\Models\RackConfirmation;
 use App\Models\ScanResult;
 use App\Services\ActiveStoService;
 use App\Services\RackConfirmationService;
+use App\Support\StoCategory;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,12 +19,15 @@ use Yajra\DataTables\Facades\DataTables;
 
 class RackConfirmationController extends Controller
 {
+    /** Rack Confirmation is a Raw Material-only module. */
+    private const CATEGORY = StoCategory::RAW_MATERIAL;
+
     public function __construct(
         private ActiveStoService $activeStoService,
         private RackConfirmationService $rackConfirmationService,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('admin.rack-confirmation', [
             'plants' => Plant::active()->orderBy('name')->get(),
@@ -39,6 +43,7 @@ class RackConfirmationController extends Controller
         return DataTables::of($query)
             ->addColumn('plant_name', fn ($row) => $row->plant_name ?? '-')
             ->editColumn('total_barcode', fn ($row) => (int) $row->total_barcode)
+            ->orderColumn('total_barcode', fn ($q, $order) => $q->orderByRaw('COALESCE(barcode_counts.total_barcode, 0) '.(strtolower((string) $order) === 'asc' ? 'asc' : 'desc')))
             ->addColumn('status_badge', fn ($row) => $this->statusBadge($row->rack_status))
             ->addColumn('actor_name', fn ($row) => match ($row->rack_status) {
                 RackConfirmation::STATUS_FINISHED => $row->finished_by_name ?? '-',
@@ -121,11 +126,13 @@ class RackConfirmationController extends Controller
 
     private function baseQuery(Request $request): Builder
     {
+        $category = self::CATEGORY;
         $activeStoId = $this->activeStoService->active()?->id ?? 0;
         $barcodeCountSub = ScanResult::withoutGlobalScope('active_sto')
             ->select('location_id')
             ->selectRaw('COUNT(*) as total_barcode')
             ->where('sto_code_id', $activeStoId)
+            ->where('category', $category)
             ->where('keterangan', 'OK')
             ->groupBy('location_id');
 
@@ -139,6 +146,7 @@ class RackConfirmationController extends Controller
             ->leftJoin('users as validated_user', 'validated_user.id', '=', 'rc.validated_by_user_id')
             ->leftJoin('users as confirmed_user', 'confirmed_user.id', '=', 'rc.confirmed_by_user_id')
             ->where('locations.is_active', true)
+            ->where('locations.category', $category)
             ->select([
                 'locations.id', 'locations.name', 'locations.plant_id', 'plants.name as plant_name',
                 DB::raw("COALESCE(rc.status, 'pending') as rack_status"),

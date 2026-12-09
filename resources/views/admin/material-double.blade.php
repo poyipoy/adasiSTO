@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Material Double'">
+<x-layouts.app title="Material Double">
 
 @push('styles')
 <style>
@@ -53,7 +53,7 @@
     <button class="btn btn-success" type="button" id="exportExcel" onclick="downloadExport()">Export Excel</button>
 </div>
 
-<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;" data-filter-panel data-filter-reload="applyMaterialDoubleFilter">
     <div style="width:130px;">
         <label class="form-label">Plant</label>
         <select id="filterPlant" class="form-control">
@@ -67,8 +67,11 @@
         <label class="form-label">Location</label>
         <select id="filterLocation" style="display:none;">
             <option value="">All</option>
+            @foreach($locations as $location)
+                <option value="{{ $location->id }}" data-plant-id="{{ $location->plant_id }}">{{ $location->name }} ({{ $location->plant?->name ?? '-' }})</option>
+            @endforeach
         </select>
-        <button type="button" id="filterLocationTrigger" class="form-control srch-filter-trigger" onclick="openMdSrchFilter('location')" disabled>All</button>
+        <button type="button" id="filterLocationTrigger" class="form-control srch-filter-trigger" onclick="openMdSrchFilter('location')">All</button>
     </div>
     <div style="width:130px;">
         <label class="form-label">Material</label>
@@ -143,6 +146,7 @@
                 <th>Plant</th>
                 <th>Location</th>
                 <th>Duplicate</th>
+                <th>Kg</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -169,6 +173,8 @@
                             <th>Shape</th>
                             <th>User</th>
                             <th>Lot Number</th>
+                            <th>Qty</th>
+                            <th>Kg</th>
                             <th>Waktu Scan</th>
                         </tr>
                     </thead>
@@ -446,8 +452,9 @@
     const selectedDuplicateIds = new Set();
     const materialDoubleCsrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     
-    const directExportExcelUrl = '{{ route("admin.api.material-double.export.excel") }}';
-    const materialDoubleLocationsUrl = '{{ route("admin.api.material-double.locations") }}';
+    const materialDoubleRoutes = @json($routes ?? []);
+    const directExportExcelUrl = materialDoubleRoutes.exportExcel || '{{ route("admin.api.material-double.export.excel") }}';
+    const materialDoubleLocationsUrl = materialDoubleRoutes.locations || '{{ route("admin.api.material-double.locations") }}';
 
     function materialDoubleFilters() {
         return {
@@ -584,13 +591,24 @@
         if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeMdSrchFilter(type); });
     });
 
+    @php
+        $materialDoubleLocationOptions = $locations->map(fn ($location) => [
+            'id' => $location->id,
+            'plant_id' => $location->plant_id,
+            'plant_name' => $location->plant?->name ?? '-',
+            'name' => $location->name,
+        ])->values();
+    @endphp
+    const allMaterialDoubleLocations = @json($materialDoubleLocationOptions);
+
     function resetMaterialDoubleFilters() {
         $('#filterPlant,#filterLocation,#filterMaterial,#filterDateFrom,#filterDateTo,#filterStatus').val('');
         
         _mdSrchFilterReset('location');
         _mdSrchFilterReset('material');
 
-        replaceMaterialDoubleLocations([]);
+        replaceMaterialDoubleLocations(allMaterialDoubleLocations, true);
+        window.StoClearableFilters?.syncAll();
 
         if (typeof materialDoubleTable !== 'undefined') {
             materialDoubleTable.search('').order([]);
@@ -598,7 +616,7 @@
         }
     }
 
-    function replaceMaterialDoubleLocations(locations) {
+    function replaceMaterialDoubleLocations(locations, showPlantName = false) {
         const select = document.getElementById('filterLocation');
         const trigger = document.getElementById('filterLocationTrigger');
 
@@ -608,17 +626,27 @@
         locations.forEach(location => {
             const option = document.createElement('option');
             option.value = String(location.id);
-            option.textContent = location.name;
+            option.textContent = showPlantName && location.plant_name
+                ? `${location.name} (${location.plant_name})`
+                : location.name;
+            if (location.plant_id) {
+                option.setAttribute('data-plant-id', String(location.plant_id));
+            }
             select.appendChild(option);
         });
 
         _mdSrchFilterReset('location');
         trigger.disabled = locations.length === 0;
+        window.StoClearableFilters?.syncAll();
     }
 
     async function loadMaterialDoubleLocations(plantId) {
-        replaceMaterialDoubleLocations([]);
-        if (!plantId) return;
+        if (!plantId) {
+            replaceMaterialDoubleLocations(allMaterialDoubleLocations, true);
+            return;
+        }
+
+        replaceMaterialDoubleLocations([], false);
 
         const trigger = document.getElementById('filterLocationTrigger');
         if (trigger) {
@@ -633,9 +661,9 @@
             const payload = await response.json();
             if (!response.ok) throw payload;
 
-            replaceMaterialDoubleLocations(payload.data || []);
+            replaceMaterialDoubleLocations(payload.data || [], false);
         } catch (error) {
-            replaceMaterialDoubleLocations([]);
+            replaceMaterialDoubleLocations([], false);
             Swal.fire('Gagal', error.message || 'Location gagal dimuat.', 'error');
         }
     }
@@ -651,7 +679,7 @@
                 data-duplicate-count="${row.duplicate_count}">
                 <button class="btn btn-primary" type="button" onclick="openMaterialDoubleScan(this)">Scan</button>
                 <button class="btn btn-success" type="button" disabled style="opacity: 0.6; cursor: not-allowed;">Valid</button>
-                <button class="btn btn-secondary" type="button" onclick="openDuplicateDetail(this, true)">Detail</button>
+                <button class="btn btn-secondary" type="button" onclick="openDuplicateDetail(this)">Detail</button>
             </div>`;
         }
 
@@ -694,7 +722,7 @@
         }).then(result => {
             if (!result.isConfirmed) return;
 
-            fetch('{{ route("admin.api.material-double.validate") }}', {
+            fetch(materialDoubleRoutes.validate || '{{ route("admin.api.material-double.validate") }}', {
                 method: 'POST',
                 headers: requestHeaders(),
                 body: JSON.stringify(groupPayload(row))
@@ -720,19 +748,13 @@
         });
     }
 
-    function openDuplicateDetail(button, readOnly = false) {
+    function openDuplicateDetail(button) {
         activeDuplicateGroup = rowFromAction(button);
         selectedDuplicateIds.clear();
-        duplicateDetailReadOnly = readOnly;
 
         $('#duplicateDetailTitle').text(`${activeDuplicateGroup.barcode_material} - ${activeDuplicateGroup.plant} / ${activeDuplicateGroup.location}`);
         $('#duplicateDetailModal').addClass('active');
-
-        if (duplicateDetailReadOnly) {
-            $('#deleteSelectedDuplicateBtn').hide();
-        } else {
-            $('#deleteSelectedDuplicateBtn').show();
-        }
+        $('#deleteSelectedDuplicateBtn').show();
 
         if (duplicateDetailTable) {
             duplicateDetailTable.ajax.reload();
@@ -743,7 +765,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: '{{ route("admin.api.material-double.detail") }}',
+                url: materialDoubleRoutes.detail || '{{ route("admin.api.material-double.detail") }}',
                 data: d => Object.assign(d, groupPayload(activeDuplicateGroup))
             },
             order: [],
@@ -752,20 +774,17 @@
                 {
                     data: 'id',
                     orderable: false,
-                    render: id => {
-                        if (duplicateDetailReadOnly) {
-                            return `<input type="checkbox" disabled>`;
-                        }
-                        return `<input class="duplicate-select" type="checkbox" value="${id}" ${selectedDuplicateIds.has(Number(id)) ? 'checked' : ''}>`;
-                    }
+                    render: id => `<input class="duplicate-select" type="checkbox" value="${id}" ${selectedDuplicateIds.has(Number(id)) ? 'checked' : ''}>`
                 },
                 { data: 'no', orderable: false },
-                { data: 'barcode_material', className: 'mono' },
+                { data: 'barcode_material' },
                 { data: 'material_name' },
                 { data: 'shape_name' },
                 { data: 'user_name' },
-                { data: 'lot_number', className: 'mono' },
-                { data: 'scan_time', className: 'mono' },
+                { data: 'lot_number' },
+                { data: 'qty' },
+                { data: 'total_kg', render: d => formatKgCell(d) },
+                { data: 'scan_time' },
             ],
             language: { emptyTable: 'Tidak ada data duplicate ditemukan.' }
         });
@@ -803,7 +822,7 @@
         }).then(result => {
             if (!result.isConfirmed) return;
 
-            fetch('{{ route("admin.api.material-double.delete-selected") }}', {
+            fetch(materialDoubleRoutes.deleteSelected || '{{ route("admin.api.material-double.delete-selected") }}', {
                 method: 'DELETE',
                 headers: requestHeaders(),
                 body: JSON.stringify(Object.assign(groupPayload(activeDuplicateGroup), { ids }))
@@ -1093,7 +1112,7 @@
         const ctx = materialDoubleSelectBarcodeCanvas.getContext('2d');
         ctx.clearRect(0, 0, width, height);
         ctx.lineWidth = 3;
-        ctx.font = '700 16px Inter, sans-serif';
+        ctx.font = '700 16px "Source Sans Pro", "Segoe UI", Arial, sans-serif';
 
         materialDoubleSelectBarcodeCandidates.forEach((candidate, index) => {
             const box = candidate.box || { x: 12, y: 12 + (index * 44), width: Math.min(width - 24, 280), height: 34 };
@@ -1213,7 +1232,7 @@
 
         materialDoubleScanLocked = true;
 
-        fetch('{{ route("admin.api.material-double.scan") }}', {
+        fetch(materialDoubleRoutes.scan || '{{ route("admin.api.material-double.scan") }}', {
             method: 'POST',
             headers: requestHeaders(),
             body: JSON.stringify(Object.assign(groupPayload(activeMaterialDoubleScanGroup), {
@@ -1270,7 +1289,7 @@
     function reloadAllScanResultsTab() {
         if (!window.top || !window.top.document) return;
 
-        const scanResultsUrl = '{{ route("admin.scan-results") }}';
+        const scanResultsUrl = materialDoubleRoutes.scanResultsUrl || '{{ route("admin.scan-results") }}';
         let safeIdStr = scanResultsUrl.replace(/[^a-zA-Z0-9]/g, '');
         if (safeIdStr.length > 20) safeIdStr = safeIdStr.substring(safeIdStr.length - 20);
         const pane = window.top.document.getElementById('pane-tab-' + safeIdStr);
@@ -1284,6 +1303,12 @@
         } else {
             pane.contentWindow.location.reload();
         }
+    }
+
+    function formatKgCell(value) {
+        if (value === null || value === undefined || value === '') return '-';
+        const num = Number(value);
+        return Number.isFinite(num) ? new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(num) : '-';
     }
 
     function updateExportLinks() {
@@ -1304,20 +1329,21 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: '{{ route("admin.api.material-double") }}',
+                url: materialDoubleRoutes.datatable || '{{ route("admin.api.material-double") }}',
                 data: d => Object.assign(d, materialDoubleFilters())
             },
             order: [],
             pageLength: 25,
             columns: [
                 { data: 'no', orderable: false },
-                { data: 'barcode_material', className: 'mono' },
+                { data: 'barcode_material' },
                 { data: 'material_name' },
                 { data: 'shape_name' },
                 { data: 'size' },
                 { data: 'plant' },
                 { data: 'location' },
                 { data: 'duplicate_count' },
+                { data: 'total_kg', render: d => formatKgCell(d) },
                 { 
                     data: 'is_validated', 
                     render: (val, type, row) => {

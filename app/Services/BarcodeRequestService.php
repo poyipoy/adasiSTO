@@ -49,9 +49,11 @@ class BarcodeRequestService
                 ->where('shape_code', $shapeCode)
                 ->where('lot_number', trim($payload['lot_number']))
                 ->where('status', BarcodeRequest::STATUS_PENDING)
-                ->where('thickness', in_array($shapeCode, ['RF', 'RH'], true) ? $payload['thickness'] : null)
-                ->where('width', in_array($shapeCode, ['RF', 'RH'], true) ? $payload['width'] : null)
+                ->where('thickness', $shapeCode === 'RF' ? $payload['thickness'] : null)
+                ->where('width', $shapeCode === 'RF' ? $payload['width'] : null)
                 ->where('diameter', $shapeCode === 'RR' ? $payload['diameter'] : null)
+                ->where('d_inner', $shapeCode === 'RH' ? $payload['d_inner'] : null)
+                ->where('d_outer', $shapeCode === 'RH' ? $payload['d_outer'] : null)
                 ->where('length', $payload['length'])
                 ->exists();
 
@@ -70,9 +72,11 @@ class BarcodeRequestService
                 'material_name' => $material->material_name,
                 'shape_code' => $shapeCode,
                 'shape_name' => ShapeFormatter::name($shapeCode),
-                'thickness' => in_array($shapeCode, ['RF', 'RH'], true) ? $payload['thickness'] : null,
-                'width' => in_array($shapeCode, ['RF', 'RH'], true) ? $payload['width'] : null,
+                'thickness' => $shapeCode === 'RF' ? $payload['thickness'] : null,
+                'width' => $shapeCode === 'RF' ? $payload['width'] : null,
                 'diameter' => $shapeCode === 'RR' ? $payload['diameter'] : null,
+                'd_inner' => $shapeCode === 'RH' ? $payload['d_inner'] : null,
+                'd_outer' => $shapeCode === 'RH' ? $payload['d_outer'] : null,
                 'length' => $payload['length'],
                 'lot_number' => trim($payload['lot_number']),
                 'qty' => 1,
@@ -95,9 +99,13 @@ class BarcodeRequestService
         return $barcodeRequest;
     }
 
-    public function generate(User $actor, BarcodeRequest $barcodeRequest, string $activity = 'barcode_request.generated'): BarcodeRequest
-    {
-        $generated = DB::transaction(function () use ($actor, $barcodeRequest, $activity) {
+    public function generate(
+        User $actor,
+        BarcodeRequest $barcodeRequest,
+        string $activity = 'barcode_request.generated',
+        ?int $printCount = null,
+    ): BarcodeRequest {
+        $generated = DB::transaction(function () use ($actor, $barcodeRequest, $activity, $printCount) {
             $barcodeRequest = BarcodeRequest::query()->lockForUpdate()->findOrFail($barcodeRequest->id);
             if ($barcodeRequest->status !== BarcodeRequest::STATUS_PENDING) {
                 throw ValidationException::withMessages([
@@ -106,19 +114,20 @@ class BarcodeRequestService
             }
 
             $result = $this->generator->build($barcodeRequest->only([
-                'shape_code', 'material_code', 'thickness', 'width', 'diameter', 'length',
+                'shape_code', 'material_code', 'thickness', 'width', 'diameter', 'd_inner', 'd_outer', 'length',
             ]));
             if (! $result['valid']) {
                 throw ValidationException::withMessages(['barcode' => $result['errors']]);
             }
 
             $oldValues = $barcodeRequest->only([
-                'status', 'generated_barcode_material', 'qty', 'reviewed_by_user_id', 'reviewed_at',
+                'status', 'generated_barcode_material', 'qty', 'print_count', 'reviewed_by_user_id', 'reviewed_at',
             ]);
             $barcodeRequest->update([
                 'status' => BarcodeRequest::STATUS_APPROVED,
                 'generated_barcode_material' => $result['barcode_material'],
                 'qty' => 1,
+                'print_count' => $printCount ?? $barcodeRequest->print_count,
                 'reviewed_by_user_id' => $actor->id,
                 'reviewed_at' => now(),
             ]);
@@ -129,7 +138,7 @@ class BarcodeRequestService
                 $barcodeRequest,
                 $oldValues,
                 $barcodeRequest->fresh()->only([
-                    'status', 'generated_barcode_material', 'qty', 'reviewed_by_user_id', 'reviewed_at',
+                    'status', 'generated_barcode_material', 'qty', 'print_count', 'reviewed_by_user_id', 'reviewed_at',
                 ]),
             );
 

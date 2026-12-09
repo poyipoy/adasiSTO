@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Konfirmasi Rack'">
+<x-layouts.app title="Konfirmasi Rack">
 
 @push('styles')
 <style>
@@ -28,9 +28,9 @@
     .rack-action-info {
         padding: 11px 12px;
         margin-bottom: 12px;
-        border: 1px solid #bfd3ec;
-        border-left: 3px solid var(--primary);
-        background: #f3f7fc;
+        border: 1px solid var(--status-info-border, #8ec5d9);
+        border-radius: 2px;
+        background: var(--status-info-bg, #c8e9f4);
         color: var(--text);
         font-size: 12px;
         line-height: 1.5;
@@ -65,12 +65,12 @@
 </div>
 
 @if(!$activeSto)
-    <div class="card" style="border-left:3px solid var(--danger);color:var(--danger);">
+    <div class="card" role="alert" style="border:1px solid var(--status-error-border, #e09f9f);background:var(--status-error-bg, #f6caca);color:var(--status-error-fg, #861111);">
         {{ \App\Services\ActiveStoService::NO_ACTIVE_STO_MESSAGE }}
     </div>
 @endif
 
-<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;" data-filter-panel data-filter-reload="reloadTable">
     <div style="width:180px;">
         <label class="form-label">Plant</label>
         <select id="filterPlant" class="form-control">
@@ -138,13 +138,14 @@
 
 @push('scripts')
 <script>
+const RACK_API_BASE = @json(url('admin/api/rack-confirmation'));
 const RACK_ROUTES = {
-    datatable: '{{ route('admin.api.rack-confirmation') }}',
-    export: '{{ route('admin.rack-confirmation.export') }}',
-    finish: id => `{{ url('admin/api/rack-confirmation') }}/${id}/finish`,
-    validate: id => `{{ url('admin/api/rack-confirmation') }}/${id}/validate`,
-    confirm: id => `{{ url('admin/api/rack-confirmation') }}/${id}/confirm`,
-    cancel: id => `{{ url('admin/api/rack-confirmation') }}/${id}/cancel`,
+    datatable: @json(route('admin.api.rack-confirmation')),
+    export: @json(route('admin.rack-confirmation.export')),
+    finish: id => `${RACK_API_BASE}/${id}/finish`,
+    validate: id => `${RACK_API_BASE}/${id}/validate`,
+    confirm: id => `${RACK_API_BASE}/${id}/confirm`,
+    cancel: id => `${RACK_API_BASE}/${id}/cancel`,
 };
 const RACK_IS_ADMIN = @json(auth()->user()->isAdmin());
 const RACK_CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -169,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { data: null, orderable: false, searchable: false, render: (d,t,r,m) => m.settings._iDisplayStart + m.row + 1 },
             { data: 'name', name: 'locations.name' },
             { data: 'plant_name', name: 'plants.name' },
-            { data: 'total_barcode', orderable: false, searchable: false },
+            { data: 'total_barcode', orderable: true, searchable: false },
             { data: 'status_badge', orderable: false, searchable: false },
             { data: 'actor_name', orderable: false, searchable: false },
             { data: 'action_at', orderable: false, searchable: false, render: d => d || '-' },
@@ -213,9 +214,6 @@ function actionButtons(row) {
     }
 
     if (RACK_IS_ADMIN) {
-        if (actions.cancel) {
-            buttons.push(rackActionButton(row, 'cancel', 'Batalkan', 'btn-danger'));
-        }
         if (actions.confirm) {
             buttons.push(rackActionButton(row, 'confirm', 'Konfirmasi', 'btn-primary'));
         } else if (status === 'pending' || status === 'finished') {
@@ -223,6 +221,9 @@ function actionButtons(row) {
                 ? 'Menunggu scanner menandai Finished.'
                 : 'Menunggu scanner validator melakukan Validate.';
             buttons.push(rackActionButton(row, 'confirm', 'Konfirmasi', 'btn-primary', true, waitingMessage));
+        }
+        if (actions.cancel) {
+            buttons.push(rackActionButton(row, 'cancel', 'Batalkan', 'btn-danger'));
         }
     }
 
@@ -418,7 +419,7 @@ function notifyRackSuccess(message) {
 }
 
 function reloadTable() { rackTable?.ajax.reload(null, false); }
-function resetFilters() { document.getElementById('filterPlant').value=''; document.getElementById('filterStatus').value=''; reloadTable(); }
+function resetFilters() { document.getElementById('filterPlant').value=''; document.getElementById('filterStatus').value=''; window.StoClearableFilters?.syncAll(); reloadTable(); }
 function exportReport() {
     const plant = document.getElementById('filterPlant').value;
     const status = document.getElementById('filterStatus').value;

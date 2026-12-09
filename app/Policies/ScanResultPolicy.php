@@ -4,13 +4,17 @@ namespace App\Policies;
 
 use App\Models\ScanResult;
 use App\Models\User;
+use App\Support\StoCategory;
 use Illuminate\Auth\Access\Response;
 
 class ScanResultPolicy
 {
     public function view(User $user, ScanResult $scanResult): Response
     {
-        return $user->isAdmin() || $scanResult->user_id === $user->id
+        $isOwner = $scanResult->user_id === $user->id
+            && ($scanResult->category ?? StoCategory::RAW_MATERIAL) === $user->stoCategory();
+
+        return $user->isAdmin() || $isOwner
             ? Response::allow()
             : Response::deny('Anda tidak memiliki akses untuk melihat data ini.');
     }
@@ -24,14 +28,20 @@ class ScanResultPolicy
 
     public function delete(User $user, ScanResult $scanResult): Response
     {
-        return $user->isAdmin() || $scanResult->user_id === $user->id
+        $isOwner = $scanResult->user_id === $user->id
+            && ($scanResult->category ?? StoCategory::RAW_MATERIAL) === $user->stoCategory();
+
+        return $user->isAdmin() || $isOwner
             ? Response::allow()
             : Response::deny('Anda tidak memiliki akses untuk menghapus data ini.');
     }
 
     public function deleteFromMaterialDouble(User $user, ScanResult $scanResult): Response
     {
-        return $user->canAccessMaterialDouble()
+        $allowed = ($scanResult->category ?? StoCategory::RAW_MATERIAL) === StoCategory::RAW_MATERIAL
+            && $user->canAccessMaterialDouble();
+
+        return $allowed
             ? Response::allow()
             : Response::deny('Anda tidak memiliki akses untuk menghapus data Material Double.');
     }

@@ -9,6 +9,8 @@ use App\Models\Plant;
 use App\Models\ScanResult;
 use App\Services\ActivityLogService;
 use App\Services\BarcodeRequestService;
+use App\Services\ShapeFormatter;
+use App\Support\StoCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -73,6 +75,12 @@ class BarcodeRequestController extends Controller
             ->addColumn('location_name', function (BarcodeRequest $request) {
                 return $request->location?->name ?? '-';
             })
+            ->editColumn('shape_name', function (BarcodeRequest $request) {
+                return ShapeFormatter::name($request->shape_code, $request->shape_name);
+            })
+            ->addColumn('size', function (BarcodeRequest $request) {
+                return $request->size;
+            })
             ->editColumn('created_at', function (BarcodeRequest $request) {
                 return $request->created_at->format('Y-m-d H:i:s');
             })
@@ -127,8 +135,9 @@ class BarcodeRequestController extends Controller
             return response()->json(['success' => false, 'message' => 'Material not found'], 404);
         }
 
-        // Search latest from ScanResult across all scopes
+        // Search latest from ScanResult across all scopes (Raw Material only)
         $latestScan = ScanResult::withoutGlobalScope('active_sto')
+            ->forCategory(StoCategory::RAW_MATERIAL)
             ->where('material_code', strtoupper($materialCode))
             ->whereNotNull('shape_code')
             ->orderByDesc('created_at')
@@ -149,16 +158,17 @@ class BarcodeRequestController extends Controller
 
         // Get up to 5 distinct dimension combinations from scan results & requests
         $scansHistory = ScanResult::withoutGlobalScope('active_sto')
+            ->forCategory(StoCategory::RAW_MATERIAL)
             ->where('material_code', strtoupper($materialCode))
             ->whereNotNull('shape_code')
-            ->select('shape_code', 'thickness', 'width', 'diameter', 'length', 'lot_number')
+            ->select('shape_code', 'thickness', 'width', 'diameter', 'd_inner', 'd_outer', 'length', 'lot_number')
             ->orderByDesc('created_at')
             ->limit(20)
             ->get();
 
         $reqsHistory = BarcodeRequest::where('material_code', strtoupper($materialCode))
             ->whereNotNull('shape_code')
-            ->select('shape_code', 'thickness', 'width', 'diameter', 'length', 'lot_number')
+            ->select('shape_code', 'thickness', 'width', 'diameter', 'd_inner', 'd_outer', 'length', 'lot_number')
             ->orderByDesc('created_at')
             ->limit(20)
             ->get();
@@ -169,6 +179,8 @@ class BarcodeRequestController extends Controller
                 'thickness' => $item->thickness,
                 'width' => $item->width,
                 'diameter' => $item->diameter,
+                'd_inner' => $item->d_inner,
+                'd_outer' => $item->d_outer,
                 'length' => $item->length,
                 'lot_number' => $item->lot_number,
             ];
@@ -178,12 +190,15 @@ class BarcodeRequestController extends Controller
                 $item['thickness'] ?? 'null',
                 $item['width'] ?? 'null',
                 $item['diameter'] ?? 'null',
+                $item['d_inner'] ?? 'null',
+                $item['d_outer'] ?? 'null',
                 $item['length'] ?? 'null',
             ]);
         })->values()->take(5);
 
         // Get up to 5 distinct lot numbers from scan results & requests
         $scansLots = ScanResult::withoutGlobalScope('active_sto')
+            ->forCategory(StoCategory::RAW_MATERIAL)
             ->where('material_code', strtoupper($materialCode))
             ->whereNotNull('lot_number')
             ->where('lot_number', '!=', '')
@@ -213,6 +228,8 @@ class BarcodeRequestController extends Controller
                 'thickness' => $suggestion->thickness,
                 'width' => $suggestion->width,
                 'diameter' => $suggestion->diameter,
+                'd_inner' => $suggestion->d_inner,
+                'd_outer' => $suggestion->d_outer,
                 'length' => $suggestion->length,
                 'lot_number' => $suggestion->lot_number,
             ] : null,

@@ -15,6 +15,7 @@ class MaterialDoubleQueryService
             ->leftJoin('locations', 'scan_results.location_id', '=', 'locations.id')
             ->leftJoin('material_double_validations as mdv', function ($join) {
                 $join->on('mdv.sto_code_id', '=', 'scan_results.sto_code_id')
+                    ->on('mdv.category', '=', 'scan_results.category')
                     ->on('mdv.barcode_material', '=', 'scan_results.barcode_material')
                     ->on('mdv.plant_id', '=', 'scan_results.plant_id')
                     ->on('mdv.location_id', '=', 'scan_results.location_id');
@@ -22,30 +23,37 @@ class MaterialDoubleQueryService
             ->leftJoin('users as mdv_user', 'mdv.validated_by', '=', 'mdv_user.id')
             ->selectRaw('
                 scan_results.sto_code_id,
+                scan_results.category,
                 scan_results.barcode_material,
                 scan_results.material_name,
                 scan_results.shape_code,
-                MAX(UPPER(scan_results.shape_name)) as shape_name,
+                MAX(LOWER(scan_results.shape_name)) as shape_name,
                 scan_results.thickness,
                 scan_results.width,
                 scan_results.diameter,
+                scan_results.d_inner,
+                scan_results.d_outer,
                 scan_results.length,
                 scan_results.plant_id,
                 scan_results.location_id,
                 plants.name as plant_name,
                 locations.name as location_name,
                 COUNT(*) as duplicate_count,
+                COALESCE(SUM(scan_results.total_kg), 0) as total_kg,
                 MAX(mdv.validated_at) as validated_at,
                 MAX(mdv_user.name) as validated_by_name
             ')
             ->groupBy(
                 'scan_results.sto_code_id',
+                'scan_results.category',
                 'scan_results.barcode_material',
                 'scan_results.material_name',
                 'scan_results.shape_code',
                 'scan_results.thickness',
                 'scan_results.width',
                 'scan_results.diameter',
+                'scan_results.d_inner',
+                'scan_results.d_outer',
                 'scan_results.length',
                 'scan_results.plant_id',
                 'scan_results.location_id',
@@ -69,6 +77,9 @@ class MaterialDoubleQueryService
 
     public function applyScanFilters($query, array $filters, string $tablePrefix = ''): void
     {
+        if (! empty($filters['category'])) {
+            $query->where($tablePrefix.'category', $filters['category']);
+        }
 
         if (! empty($filters['plant_id'])) {
             $query->where($tablePrefix.'plant_id', $filters['plant_id']);

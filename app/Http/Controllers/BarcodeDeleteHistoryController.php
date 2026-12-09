@@ -2,22 +2,44 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\BarcodeDeleteHistoryExport;
 use App\Models\BarcodeDeleteHistory;
 use App\Models\User;
+use App\Services\MaterialWeightService;
 use App\Services\ShapeFormatter;
+use App\Support\StoCategory;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 
 class BarcodeDeleteHistoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $scope = $this->scopedQuery($request->user());
+        $category = $this->category($request);
+        $isFinishedGood = $category === StoCategory::FINISHED_GOOD;
+        $scope = $this->scopedQuery($request->user(), $category);
+
+        $routes = $isFinishedGood
+            ? [
+                'datatable' => route('admin.fg.api.history.delete-barcode'),
+                'detailBase' => url('/admin/finished-good/api/delete-history'),
+                'exportExcel' => route('admin.fg.history.delete-barcode.export.excel'),
+            ]
+            : [
+                'datatable' => route('api.history.delete-barcode'),
+                'detailBase' => url('/api/history/delete-barcode'),
+                'exportExcel' => route('history.delete-barcode.export.excel'),
+            ];
 
         return view('history.delete-barcode', [
+            'category' => $category,
+            'isFinishedGood' => $isFinishedGood,
+            'pageTitle' => $isFinishedGood ? 'History Delete Barcode (FG)' : 'History Delete Barcode',
+            'routes' => $routes,
             'plants' => (clone $scope)
                 ->whereNotNull('plant_id')
                 ->select('plant_id', 'plant_name')
@@ -42,35 +64,10 @@ class BarcodeDeleteHistoryController extends Controller
 
     public function datatable(Request $request): JsonResponse
     {
-        $request->validate([
-            'plant_id' => ['nullable', 'integer'],
-            'location_id' => ['nullable', 'integer'],
-            'deleted_by_user_id' => ['nullable', 'integer'],
-            'deletion_source' => ['nullable', 'string', 'max:50'],
-            'date_from' => ['nullable', 'date'],
-            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
-        ]);
-
-        $scopedQuery = $this->scopedQuery($request->user());
+        $category = $this->category($request);
+        $scopedQuery = $this->scopedQuery($request->user(), $category);
         $recordsTotal = (clone $scopedQuery)->count();
-        $query = $this->applyFilters($scopedQuery, $request);
-
-        $search = trim((string) $request->input('search.value', ''));
-        if ($search !== '') {
-            $search = str_replace(['%', '_'], ['\\%', '\\_'], $search);
-            $query->where(function (Builder $builder) use ($search) {
-                $builder->where('barcode_material', 'like', "%{$search}%")
-                    ->orWhere('barcode_raw', 'like', "%{$search}%")
-                    ->orWhere('material_code', 'like', "%{$search}%")
-                    ->orWhere('material_name', 'like', "%{$search}%")
-                    ->orWhere('lot_number', 'like', "%{$search}%")
-                    ->orWhere('sto_code', 'like', "%{$search}%")
-                    ->orWhere('plant_name', 'like', "%{$search}%")
-                    ->orWhere('location_name', 'like', "%{$search}%")
-                    ->orWhere('deleted_by_name', 'like', "%{$search}%")
-                    ->orWhere('original_user_name', 'like', "%{$search}%");
-            });
-        }
+        $query = $this->filteredHistoryQuery($request, $scopedQuery);
 
         $recordsFiltered = (clone $query)->count();
         $maxLength = max((int) config('sto.datatable_max_length', 100), 1);
@@ -88,6 +85,7 @@ class BarcodeDeleteHistoryController extends Controller
             'original_user_name' => 'original_user_name',
             'plant_name' => 'plant_name',
             'location_name' => 'location_name',
+            'total_kg' => 'total_kg',
             'deleted_by_name' => 'deleted_by_name',
             'deletion_source' => 'deletion_source',
             'original_scanned_at' => 'original_scanned_at',
@@ -114,6 +112,9 @@ class BarcodeDeleteHistoryController extends Controller
                 'material_code' => $history->material_code ?? '-',
                 'shape_name' => ShapeFormatter::name($history->shape_code, $history->shape_name),
                 'size' => $this->size($history),
+                'qty' => (int) $history->qty,
+                'unit_kg' => $history->unit_kg !== null ? round((float) $history->unit_kg, 4) : null,
+                'total_kg' => $history->total_kg !== null ? round((float) $history->total_kg, 4) : null,
                 'original_user_name' => $history->original_user_name ?? '-',
                 'plant_name' => $history->plant_name ?? '-',
                 'location_name' => $history->location_name ?? '-',
@@ -125,10 +126,63 @@ class BarcodeDeleteHistoryController extends Controller
         ]);
     }
 
+    public function exportExcel(Request $request)
+    {
+        $category = $this->category($request);
+        $query = $this->filteredHistoryQuery($request, $this->scopedQuery($request->user(), $category))
+            ->orderByDesc('deleted_at')
+            ->orderByDesc('id');
+
+        $prefix = $category === StoCategory::FINISHED_GOOD
+            ? 'STO_FG_History_Delete_Barcode_'
+            : 'STO_History_Delete_Barcode_';
+        $fileName = $prefix.now()->format('Ymd_His').'.xlsx';
+
+        return Excel::download(new BarcodeDeleteHistoryExport($query, $this->sourceLabels()), $fileName);
+    }
+
+    private function filteredHistoryQuery(Request $request, Builder $scopedQuery): Builder
+    {
+        $request->validate([
+            'plant_id' => ['nullable', 'integer'],
+            'location_id' => ['nullable', 'integer'],
+            'deleted_by_user_id' => ['nullable', 'integer'],
+            'deletion_source' => ['nullable', 'string', 'max:50'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'search' => ['nullable'],
+        ]);
+
+        $query = $this->applyFilters(clone $scopedQuery, $request);
+
+        $searchInput = $request->input('search');
+        $rawSearch = is_array($searchInput) ? ($searchInput['value'] ?? '') : (string) $searchInput;
+        $search = trim((string) $rawSearch);
+
+        if ($search !== '') {
+            $search = str_replace(['%', '_'], ['\\%', '\\_'], $search);
+            $query->where(function (Builder $builder) use ($search) {
+                $builder->where('barcode_material', 'like', "%{$search}%")
+                    ->orWhere('barcode_raw', 'like', "%{$search}%")
+                    ->orWhere('material_code', 'like', "%{$search}%")
+                    ->orWhere('material_name', 'like', "%{$search}%")
+                    ->orWhere('lot_number', 'like', "%{$search}%")
+                    ->orWhere('sto_code', 'like', "%{$search}%")
+                    ->orWhere('plant_name', 'like', "%{$search}%")
+                    ->orWhere('location_name', 'like', "%{$search}%")
+                    ->orWhere('deleted_by_name', 'like', "%{$search}%")
+                    ->orWhere('original_user_name', 'like', "%{$search}%");
+            });
+        }
+
+        return $query;
+    }
+
     public function show(Request $request, BarcodeDeleteHistory $history): JsonResponse
     {
+        $category = $this->category($request);
         abort_unless(
-            $this->scopedQuery($request->user())->whereKey($history->id)->exists(),
+            $this->scopedQuery($request->user(), $category)->whereKey($history->id)->exists(),
             403,
             'Anda tidak memiliki akses ke history delete ini.',
         );
@@ -138,6 +192,7 @@ class BarcodeDeleteHistoryController extends Controller
             'data' => [
                 'id' => $history->id,
                 'original_scan_result_id' => $history->original_scan_result_id,
+                'category' => $history->category ?? StoCategory::RAW_MATERIAL,
                 'sto_code' => $history->sto_code,
                 'barcode_raw' => $history->barcode_raw,
                 'barcode_material' => $history->barcode_material,
@@ -148,6 +203,8 @@ class BarcodeDeleteHistoryController extends Controller
                 'size' => $this->size($history),
                 'lot_number' => $history->lot_number,
                 'qty' => $history->qty,
+                'unit_kg' => $history->unit_kg !== null ? round((float) $history->unit_kg, 4) : null,
+                'total_kg' => $history->total_kg !== null ? round((float) $history->total_kg, 4) : null,
                 'keterangan' => $history->keterangan,
                 'scan_source' => $history->scan_source,
                 'original_user_name' => $history->original_user_name,
@@ -163,9 +220,10 @@ class BarcodeDeleteHistoryController extends Controller
         ]);
     }
 
-    private function scopedQuery(User $user): Builder
+    private function scopedQuery(User $user, string $category): Builder
     {
         return BarcodeDeleteHistory::query()
+            ->forCategory($category)
             ->when(! $user->isAdmin(), fn (Builder $query) => $query->where(function (Builder $scope) use ($user) {
                 $scope->where('deleted_by_user_id', $user->id)
                     ->orWhere('original_user_id', $user->id);
@@ -185,11 +243,16 @@ class BarcodeDeleteHistoryController extends Controller
 
     private function size(BarcodeDeleteHistory $history): string
     {
-        if ($history->shape_code === 'RR') {
-            return "\u{2300}{$history->diameter} x {$history->length}";
-        }
-
-        return "{$history->thickness} x {$history->width} x {$history->length}";
+        return MaterialWeightService::formatSize(
+            $history->shape_code,
+            $history->thickness,
+            $history->width,
+            $history->diameter,
+            $history->d_inner,
+            $history->d_outer,
+            $history->length,
+            false,
+        );
     }
 
     private function sourceLabels(): array
@@ -199,5 +262,10 @@ class BarcodeDeleteHistoryController extends Controller
             'admin_scan_results' => 'All Scan Results',
             'material_double' => 'Material Double',
         ];
+    }
+
+    private function category(Request $request): string
+    {
+        return StoCategory::fromRequest($request);
     }
 }

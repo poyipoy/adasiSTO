@@ -264,7 +264,7 @@ class ScanFlowTest extends TestCase
             'material_code' => '1H',
             'material_name' => 'SKD11',
             'shape_code' => 'RF',
-            'shape_name' => 'Flat',
+            'shape_name' => 'flat',
             'thickness' => 59,
             'width' => 96,
             'diameter' => null,
@@ -301,7 +301,7 @@ class ScanFlowTest extends TestCase
             'material_code' => '2P',
             'material_name' => 'SKD61',
             'shape_code' => 'RR',
-            'shape_name' => 'Round',
+            'shape_name' => 'round',
             'thickness' => null,
             'width' => null,
             'diameter' => 51,
@@ -325,7 +325,7 @@ class ScanFlowTest extends TestCase
             'material_code' => '2P',
             'material_name' => 'SKD61',
             'shape_code' => 'RR',
-            'shape_name' => 'ROUND',
+            'shape_name' => 'round',
             'thickness' => null,
             'width' => null,
             'diameter' => 51,
@@ -497,7 +497,7 @@ class ScanFlowTest extends TestCase
             ->assertSee('CT01 &bull; '.$newerAt->format('H:i:s'), false)
             ->assertSeeInOrder([
                 $newerScan->barcode_material,
-                'SKD11 - FLAT - 59 x 96 x 99 - 1 pcs - ST2605',
+                'SKD11 - Flat - 59 x 96 x 99 - 1 pcs - ST2605',
                 'OK',
                 $newerAt->format('H:i:s'),
                 $olderScan->barcode_material,
@@ -1512,7 +1512,7 @@ class ScanFlowTest extends TestCase
 
         $this->assertSame('59 x 96 x 99', $service->serializeScan($flat)['display_size']);
         $this->assertSame('⌀51 x 835', $service->serializeScan($round)['display_size']);
-        $this->assertStringContainsString('SKD61 - ROUND - ⌀51 x 835 - Lot ST2605 - ', $service->serializeScan($round)['recent_detail']);
+        $this->assertStringContainsString('SKD61 - Round - ⌀51 x 835 - Lot ST2605 - ', $service->serializeScan($round)['recent_detail']);
         $this->assertMatchesRegularExpression('/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $service->serializeScan($round)['recent_detail']);
     }
 
@@ -1551,7 +1551,7 @@ class ScanFlowTest extends TestCase
             'material_code' => '1H',
             'material_name' => 'SKD11',
             'shape_code' => 'RF',
-            'shape_name' => 'Flat',
+            'shape_name' => 'flat',
             'thickness' => 59,
             'width' => 96,
             'diameter' => null,
@@ -1587,7 +1587,7 @@ class ScanFlowTest extends TestCase
             'material_code' => '1H',
             'material_name' => 'SKD11',
             'shape_code' => 'RF',
-            'shape_name' => 'Flat',
+            'shape_name' => 'flat',
             'thickness' => 59,
             'width' => 96,
             'diameter' => null,

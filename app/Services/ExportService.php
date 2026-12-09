@@ -2,16 +2,18 @@
 
 namespace App\Services;
 
-use App\Exports\ScanResultsExport;
 use App\Exports\MaterialDoubleExport;
-use App\Jobs\ExportScanResultsJob;
+use App\Exports\ScanResultsExport;
 use App\Jobs\ExportMaterialDoubleJob;
+use App\Jobs\ExportScanResultsJob;
 use App\Models\ExportRequest;
 use App\Models\ScanResult;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Maatwebsite\Excel\Facades\Excel;
@@ -26,42 +28,45 @@ class ExportService
             ->with(['user', 'plant', 'location'])
             ->latestFirst();
 
+        if (! empty($filters['category'])) {
+            $query->forCategory($filters['category']);
+        }
 
-
-        if (!empty($filters['plant_id'])) {
+        if (! empty($filters['plant_id'])) {
             $query->where('scan_results.plant_id', $filters['plant_id']);
         }
 
-        if (!empty($filters['location_id'])) {
+        if (! empty($filters['location_id'])) {
             $query->where('scan_results.location_id', $filters['location_id']);
         }
 
-        if (!empty($filters['location_name'])) {
+        if (! empty($filters['location_name'])) {
             $query->whereExists(function ($sub) use ($filters) {
-                $sub->select(\Illuminate\Support\Facades\DB::raw(1))
+                $sub->select(DB::raw(1))
                     ->from('locations')
                     ->whereColumn('locations.id', 'scan_results.location_id')
-                    ->where('locations.name', $filters['location_name']);
+                    ->where('locations.name', $filters['location_name'])
+                    ->when(! empty($filters['category']), fn ($q) => $q->where('locations.category', $filters['category']));
             });
         }
 
-        if (!empty($filters['user_id'])) {
+        if (! empty($filters['user_id'])) {
             $query->where('scan_results.user_id', $filters['user_id']);
         }
 
-        if (!empty($filters['material_code'])) {
+        if (! empty($filters['material_code'])) {
             $query->where('scan_results.material_code', $filters['material_code']);
         }
 
-        if (!empty($filters['lot_number'])) {
-            $query->where('scan_results.lot_number', 'like', '%' . $filters['lot_number'] . '%');
+        if (! empty($filters['lot_number'])) {
+            $query->where('scan_results.lot_number', 'like', '%'.$filters['lot_number'].'%');
         }
 
-        if (!empty($filters['date_from'])) {
+        if (! empty($filters['date_from'])) {
             $query->where('scan_results.created_at', '>=', Carbon::parse($filters['date_from'])->startOfDay());
         }
 
-        if (!empty($filters['date_to'])) {
+        if (! empty($filters['date_to'])) {
             $query->where('scan_results.created_at', '<=', Carbon::parse($filters['date_to'])->endOfDay());
         }
 
@@ -71,7 +76,7 @@ class ExportService
     public function exportFilters(array $input): array
     {
         return collect($input)
-            ->only(['plant_id', 'location_id', 'location_name', 'user_id', 'material_code', 'lot_number', 'date_from', 'date_to'])
+            ->only(['category', 'plant_id', 'location_id', 'location_name', 'user_id', 'material_code', 'lot_number', 'date_from', 'date_to'])
             ->filter(fn ($value) => $value !== null && $value !== '')
             ->all();
     }
@@ -89,7 +94,7 @@ class ExportService
             'status' => ExportRequest::STATUS_QUEUED,
             'filters' => $filters,
             'file_disk' => config('sto.export_disk', 'local'),
-            'file_name' => 'STO_Scan_Results_' . now()->format('Ymd_His') . '.' . $extension,
+            'file_name' => 'STO_Scan_Results_'.now()->format('Ymd_His').'.'.$extension,
             'mime_type' => $format === 'excel'
                 ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                 : 'application/pdf',
@@ -123,7 +128,7 @@ class ExportService
         try {
             $filters = $exportRequest->filters ?: [];
             $totalRows = (clone $this->filteredScanResults($filters))->count();
-            $path = 'exports/scan-results/' . $exportRequest->id . '-' . $exportRequest->file_name;
+            $path = 'exports/scan-results/'.$exportRequest->id.'-'.$exportRequest->file_name;
 
             if ($exportRequest->format === 'excel') {
                 Excel::store(new ScanResultsExport($filters), $path, $exportRequest->file_disk);
@@ -133,7 +138,7 @@ class ExportService
                 throw new InvalidArgumentException('Format export tidak valid.');
             }
 
-            if (!Storage::disk($exportRequest->file_disk)->exists($path)) {
+            if (! Storage::disk($exportRequest->file_disk)->exists($path)) {
                 throw new RuntimeException('File export gagal dibuat.');
             }
 
@@ -160,7 +165,7 @@ class ExportService
     {
         $format = $this->normalizeFormat($format);
         $filters = $this->exportFilters($input);
-        
+
         if ($format !== 'excel') {
             throw new InvalidArgumentException('Hanya format excel yang didukung untuk material double.');
         }
@@ -172,7 +177,7 @@ class ExportService
             'status' => ExportRequest::STATUS_QUEUED,
             'filters' => $filters,
             'file_disk' => config('sto.export_disk', 'local'),
-            'file_name' => 'STO_Material_Double_' . now()->format('Ymd_His') . '.xlsx',
+            'file_name' => 'STO_Material_Double_'.now()->format('Ymd_His').'.xlsx',
             'mime_type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'queued_at' => now(),
         ]);
@@ -193,11 +198,11 @@ class ExportService
 
         try {
             $filters = $exportRequest->filters ?: [];
-            $path = 'exports/material-double/' . $exportRequest->id . '-' . $exportRequest->file_name;
+            $path = 'exports/material-double/'.$exportRequest->id.'-'.$exportRequest->file_name;
 
             Excel::store(new MaterialDoubleExport($filters), $path, $exportRequest->file_disk);
 
-            if (!Storage::disk($exportRequest->file_disk)->exists($path)) {
+            if (! Storage::disk($exportRequest->file_disk)->exists($path)) {
                 throw new RuntimeException('File export gagal dibuat.');
             }
 
@@ -254,7 +259,7 @@ class ExportService
     {
         $format = strtolower(trim($format));
 
-        if (!in_array($format, ['excel', 'pdf'], true)) {
+        if (! in_array($format, ['excel', 'pdf'], true)) {
             throw new InvalidArgumentException('Format export tidak valid.');
         }
 
@@ -267,11 +272,11 @@ class ExportService
             ->limit((int) config('sto.export_pdf_row_limit', 2000))
             ->get();
 
-        if (!class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+        if (! class_exists(Pdf::class)) {
             throw new RuntimeException('PDF export belum tersedia.');
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('exports.scan-results-pdf', compact('rows', 'filters'))
+        $pdf = Pdf::loadView('exports.scan-results-pdf', compact('rows', 'filters'))
             ->setPaper('a4', 'landscape');
 
         Storage::disk($disk)->put($path, $pdf->output());

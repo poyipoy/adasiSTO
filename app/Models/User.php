@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StoCategory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -10,6 +11,12 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
+
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_SCANNER = 'scanner';
+
+    public const ROLE_SCANNER_FG = 'scanner_fg';
 
     protected $fillable = [
         'name',
@@ -68,12 +75,27 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === self::ROLE_ADMIN;
     }
 
     public function isScanner(): bool
     {
-        return $this->role === 'scanner';
+        return $this->role === self::ROLE_SCANNER;
+    }
+
+    public function isScannerFg(): bool
+    {
+        return $this->role === self::ROLE_SCANNER_FG;
+    }
+
+    public function isOperator(): bool
+    {
+        return $this->isScanner() || $this->isScannerFg();
+    }
+
+    public function stoCategory(): string
+    {
+        return StoCategory::forUser($this);
     }
 
     public function isValidator(): bool

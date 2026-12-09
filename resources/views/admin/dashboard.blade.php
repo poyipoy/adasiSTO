@@ -246,6 +246,22 @@
     </div>
 </div>
 
+<nav class="pill-nav" aria-label="Filter kategori STO" style="margin-bottom: 12px;">
+    @php $currentCat = request('category'); @endphp
+    <a href="{{ route('admin.dashboard', collect(request()->query())->except('category')->toArray()) }}"
+       class="pill {{ !$currentCat ? 'active' : '' }}"
+       style="text-decoration:none;"
+       @if(!$currentCat) aria-current="page" @endif>Semua Kategori</a>
+    <a href="{{ route('admin.dashboard', array_merge(request()->query(), ['category' => 'raw_material'])) }}"
+       class="pill {{ $currentCat === 'raw_material' ? 'active' : '' }}"
+       style="text-decoration:none;"
+       @if($currentCat === 'raw_material') aria-current="page" @endif>Raw Material</a>
+    <a href="{{ route('admin.dashboard', array_merge(request()->query(), ['category' => 'finished_good'])) }}"
+       class="pill {{ $currentCat === 'finished_good' ? 'active' : '' }}"
+       style="text-decoration:none;"
+       @if($currentCat === 'finished_good') aria-current="page" @endif>Finished Good</a>
+</nav>
+
 <div class="pill-nav">
     <a href="{{ route('admin.dashboard', collect(request()->query())->except('plant_id')->toArray()) }}" class="pill {{ !request('plant_id') ? 'active' : '' }}" style="text-decoration:none;">All Plants</a>
     @foreach($scanPerPlant as $plant)
@@ -261,7 +277,12 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
                 <div class="card-title" style="margin:0; font-size: 18px;"><i class='bx bx-line-chart' style="margin-right: 8px; color: var(--primary);"></i> Activity Overview</div>
                 <div style="display:flex; gap:10px;">
-                    <button class="btn btn-sm" style="background:var(--bg-color); border:1px solid var(--border); color:var(--text); border-radius:8px;" onclick="window.location.href='{{ route('admin.scan-results') }}'"><i class='bx bx-list-ul'></i> View History</button>
+                    @php
+                        $historyUrl = request('category') === 'finished_good'
+                            ? route('admin.fg.scan-results')
+                            : route('admin.scan-results');
+                    @endphp
+                    <button class="btn btn-sm" style="background:var(--bg-color); border:1px solid var(--border); color:var(--text); border-radius:8px;" onclick="window.location.href='{{ $historyUrl }}'"><i class='bx bx-list-ul'></i> View History</button>
                 </div>
             </div>
             
@@ -374,17 +395,36 @@
                     <div class="stat-card-value">{{ number_format($totalInvalid) }}</div>
                 </div>
 
-                <div class="stat-card" style="grid-column: span 2;">
-                    <div class="stat-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
-                        <i class='bx bx-current-location'></i>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(37, 120, 169, 0.1); color: var(--primary);">
+                        <i class='bx bx-package'></i>
                     </div>
-                    <div class="stat-card-title">Lokasi Terkonfirmasi</div>
-                    <div class="stat-card-value">
-                        <span>{{ number_format($confirmed_locations) }}</span>
-                        <span style="font-size: 18px; font-weight: 500; color: var(--text-muted);">/ {{ number_format($total_locations) }}</span>
-                    </div>
+                    <div class="stat-card-title">Total Scan (Kg)</div>
+                    <div class="stat-card-value">{{ \App\Services\MaterialWeightService::formatKg($totalScanKg ?? 0) }}</div>
+                </div>
+
+                @if($showRackKpis ?? true)
+                @php
+                    $rackKpiCards = [
+                        [
+                            'title' => 'Lokasi Tervalidasi',
+                            'count' => $validated_locations,
+                            'icon' => 'bx-check-shield',
+                            'iconBg' => 'rgba(37, 120, 169, 0.1)',
+                            'iconColor' => 'var(--primary)',
+                        ],
+                        [
+                            'title' => 'Lokasi Terkonfirmasi',
+                            'count' => $confirmed_locations,
+                            'icon' => 'bx-current-location',
+                            'iconBg' => 'rgba(25, 127, 76, 0.1)',
+                            'iconColor' => 'var(--success)',
+                        ],
+                    ];
+                @endphp
+                @foreach($rackKpiCards as $rackCard)
                     @php
-                        $locPercentage = $total_locations > 0 ? round(($confirmed_locations / $total_locations) * 100, 1) : 0;
+                        $locPercentage = $total_locations > 0 ? round(($rackCard['count'] / $total_locations) * 100, 1) : 0;
                         if ($locPercentage < 50) {
                             $locColorClass = 'bg-danger';
                             $locTextColorClass = 'text-danger';
@@ -396,13 +436,24 @@
                             $locTextColorClass = 'text-success';
                         }
                     @endphp
-                    <div style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600;">
-                        <div class="progress" style="height: 6px; flex-grow: 1; margin-right: 12px; background-color: var(--border-color); border-radius: 4px;">
-                            <div class="progress-bar {{ $locColorClass }}" role="progressbar" style="width: {{ $locPercentage }}%; border-radius: 4px;" aria-valuenow="{{ $locPercentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: {{ $rackCard['iconBg'] }}; color: {{ $rackCard['iconColor'] }};">
+                            <i class='bx {{ $rackCard['icon'] }}'></i>
                         </div>
-                        <span class="{{ $locTextColorClass }}">{{ $locPercentage }}%</span>
+                        <div class="stat-card-title">{{ $rackCard['title'] }}</div>
+                        <div class="stat-card-value">
+                            <span>{{ number_format($rackCard['count']) }}</span>
+                            <span style="font-size: 18px; font-weight: 500; color: var(--text-muted);">/ {{ number_format($total_locations) }}</span>
+                        </div>
+                        <div style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600;">
+                            <div class="progress" style="height: 6px; flex-grow: 1; margin-right: 12px; background-color: var(--border-color); border-radius: 4px;">
+                                <div class="progress-bar {{ $locColorClass }}" role="progressbar" style="width: {{ $locPercentage }}%; border-radius: 4px;" aria-valuenow="{{ $locPercentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <span class="{{ $locTextColorClass }}">{{ $locPercentage }}%</span>
+                        </div>
                     </div>
-                </div>
+                @endforeach
+                @endif
             </div>
         </div>
 
@@ -448,6 +499,9 @@
             @if(request('plant_id'))
                 <input type="hidden" name="plant_id" value="{{ request('plant_id') }}">
             @endif
+            @if(request('category'))
+                <input type="hidden" name="category" value="{{ request('category') }}">
+            @endif
             <div class="modal-body">
                 <div class="form-group">
                     <label>Dari Tanggal</label>
@@ -479,6 +533,7 @@
                 url: '{{ route("admin.api.dashboard.latest-scan") }}',
                 type: 'GET',
                 data: function(d) {
+                    if (urlParams.has('category')) d.category = urlParams.get('category');
                     if (urlParams.has('plant_id')) d.plant_id = urlParams.get('plant_id');
                     if (urlParams.has('date_from')) d.date_from = urlParams.get('date_from');
                     if (urlParams.has('date_to')) d.date_to = urlParams.get('date_to');
@@ -508,7 +563,7 @@
         });
     });
 
-    Chart.defaults.font.family = "'Inter', 'Segoe UI', Arial, sans-serif";
+    Chart.defaults.font.family = "'Source Sans Pro', 'Segoe UI', Arial, sans-serif";
     Chart.defaults.font.size = 11;
     Chart.defaults.color = '#64748b';
     const colors = ['#eec226', '#e5e7eb', '#cbd5e1', '#94a3b8', '#64748b']; // Adapting IronNest palette for donut if needed, or stick to STO primary

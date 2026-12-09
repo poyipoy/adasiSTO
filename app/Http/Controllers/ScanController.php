@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MaterialSummaryExport;
 use App\Http\Requests\CheckDuplicateScanRequest;
 use App\Http\Requests\PreviewScanRequest;
 use App\Http\Requests\StoreLocationRequest;
@@ -11,16 +12,17 @@ use App\Models\Location;
 use App\Models\Plant;
 use App\Models\ScanResult;
 use App\Services\ActiveStoService;
-use App\Services\BarcodeParserService;
 use App\Services\LocationService;
+use App\Services\MaterialWeightService;
 use App\Services\OverviewService;
 use App\Services\ScanService;
 use App\Services\ShapeFormatter;
+use App\Support\StoCategory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ScanController extends Controller
 {
@@ -36,14 +38,17 @@ class ScanController extends Controller
     public function overview(Request $request): View
     {
         $scopeUser = $request->user();
+        $category = $scopeUser->stoCategory();
+        $isFinishedGood = $category === StoCategory::FINISHED_GOOD;
+
         $scanOverview = $this->overviewService->scanOverview($scopeUser);
         $scanPerDay = $this->overviewService->scanPerDay($scopeUser);
 
-        $validatorOverview = $request->user()->isValidator()
-            ? $this->overviewService->validatorOverview()
+        $validatorOverview = $scopeUser->isValidator()
+            ? $this->overviewService->validatorOverview(['category' => $category])
             : null;
-        $validationByScanner = $request->user()->isValidator()
-            ? $this->overviewService->validationByScanner()
+        $validationByScanner = $scopeUser->isValidator()
+            ? $this->overviewService->validationByScanner(['category' => $category])
             : collect();
 
         return view('scan.overview', compact(
@@ -51,35 +56,43 @@ class ScanController extends Controller
             'scanPerDay',
             'validatorOverview',
             'validationByScanner',
+            'category',
+            'isFinishedGood',
         ));
     }
 
     public function overviewData(Request $request): JsonResponse
     {
         $scopeUser = $request->user();
+        $category = $scopeUser->stoCategory();
 
         return response()->json([
             'success' => true,
             'data' => [
                 'scan_overview' => $this->overviewService->scanOverview($scopeUser),
                 'scan_per_day' => $this->overviewService->scanPerDay($scopeUser),
-                'validator_overview' => $request->user()->isValidator()
-                    ? $this->overviewService->validatorOverview()
+                'validator_overview' => $scopeUser->isValidator()
+                    ? $this->overviewService->validatorOverview(['category' => $category])
                     : null,
-                'validation_by_scanner' => $request->user()->isValidator()
-                    ? $this->overviewService->validationByScanner()
+                'validation_by_scanner' => $scopeUser->isValidator()
+                    ? $this->overviewService->validationByScanner(['category' => $category])
                     : null,
             ],
         ]);
     }
 
-    public function setup(): View
+    public function setup(Request $request): View
     {
         $activeSto = $this->activeStoService->active();
         $plants = Plant::active()->orderBy('name')->get();
-        $scanContext = session('scan_context');
+        $category = $request->user()->stoCategory();
+        $isFinishedGood = $category === StoCategory::FINISHED_GOOD;
+        $rawContext = session('scan_context');
+        $scanContext = ($rawContext && ($rawContext['category'] ?? StoCategory::RAW_MATERIAL) === $category)
+            ? $rawContext
+            : null;
 
-        return view('scan.setup', compact('activeSto', 'plants', 'scanContext'));
+        return view('scan.setup', compact('activeSto', 'plants', 'scanContext', 'category', 'isFinishedGood'));
     }
 
     public function storeSetup(StoreSetupRequest $request)
@@ -96,6 +109,7 @@ class ScanController extends Controller
 
         session([
             'scan_context' => [
+                'category' => $request->user()->stoCategory(),
                 'plant_id' => $request->integer('plant_id'),
                 'location_id' => $request->integer('location_id'),
             ],
@@ -111,77 +125,88 @@ class ScanController extends Controller
     public function scanner(Request $request): View
     {
         $activeSto = $this->activeStoService->active();
+        $category = $request->user()->stoCategory();
+        $isFinishedGood = $category === StoCategory::FINISHED_GOOD;
         $scanContext = session('scan_context');
 
         if (! $activeSto) {
             return view('scan.no-session', ['message' => ActiveStoService::NO_ACTIVE_STO_MESSAGE]);
         }
 
-        if (! $scanContext) {
+        if (! $scanContext || ($scanContext['category'] ?? StoCategory::RAW_MATERIAL) !== $category) {
             return view('scan.no-session', ['message' => 'Silakan setup STO terlebih dahulu sebelum memulai scan.']);
         }
 
-        $plant = Plant::findOrFail($scanContext['plant_id']);
-        $location = Location::active()
-            ->where('plant_id', $plant->id)
-            ->findOrFail($scanContext['location_id']);
+        $plant = Plant::find($scanContext['plant_id']);
+        $location = $plant
+            ? Location::active()
+                ->forCategory($category)
+                ->where('plant_id', $plant->id)
+                ->find($scanContext['location_id'])
+            : null;
 
-        $recentScans = $this->recentScanPaginator($request->user()->id, (int) $request->input('page', 1), $plant->id, $location->id);
+        if (! $plant || ! $location) {
+            return view('scan.no-session', ['message' => 'Context lokasi tidak valid untuk kategori Anda. Silakan setup STO ulang.']);
+        }
+
+        $recentScans = $this->recentScanPaginator($request->user()->id, $category, (int) $request->input('page', 1), $plant->id, $location->id);
         $recentMeta = $this->recentScanMeta($recentScans);
         $totalToday = ScanResult::forUser(auth()->id())
+            ->forCategory($category)
             ->today()
             ->where('plant_id', $plant->id)
             ->where('location_id', $location->id)
             ->count();
 
         $locations = Location::active()
+            ->forCategory($category)
             ->where('plant_id', $plant->id)
             ->orderBy('name')
             ->get();
 
-        return view('scan.scanner', compact('activeSto', 'plant', 'location', 'locations', 'recentScans', 'recentMeta', 'totalToday'));
+        return view('scan.scanner', compact(
+            'activeSto',
+            'plant',
+            'location',
+            'locations',
+            'recentScans',
+            'recentMeta',
+            'totalToday',
+            'category',
+            'isFinishedGood',
+        ));
     }
 
     public function historyPage(Request $request): View
     {
+        $category = $request->user()->stoCategory();
+        $isFinishedGood = $category === StoCategory::FINISHED_GOOD;
         $filterOptions = $this->scanService->historyFilterOptions($request->user());
 
-        return view('scan.results', compact('filterOptions'));
+        return view('scan.results', compact('filterOptions', 'category', 'isFinishedGood'));
     }
 
-    public function materialSummary(): View
+    public function materialSummary(Request $request): View
     {
+        $category = $request->user()->stoCategory();
+
         return view('scan.material-summary', [
             'plants' => Plant::active()->orderBy('name')->get(),
-            'locations' => Location::active()->orderBy('name')->get(),
+            'locations' => Location::active()->forCategory($category)->orderBy('name')->get(),
+            'isFinishedGood' => $category === StoCategory::FINISHED_GOOD,
+            'isGlobalScope' => $request->user()->isValidator(),
         ]);
     }
 
     public function materialSummaryData(Request $request): JsonResponse
     {
         $scopeUser = $request->user()->isValidator() ? null : $request->user();
-        $query = $this->overviewService->materialSummaryQuery($scopeUser, $request->all());
+        $filters = array_merge($request->all(), ['category' => $request->user()->stoCategory()]);
+        $query = $this->overviewService->materialSummaryQuery($scopeUser, $filters);
+        $this->overviewService->applyMaterialSummarySearch($query, $request->input('search.value'));
 
-        $search = $request->input('search.value');
-        if ($search) {
-            $searchData = BarcodeParserService::normalizeSearch($search);
-            $normalizedSearch = str_replace(['%', '_'], ['\\%', '\\_'], $searchData['normalized']);
-            $firstPartSearch = str_replace(['%', '_'], ['\\%', '\\_'], $searchData['first_part']);
-            $rawSearch = str_replace(['%', '_'], ['\\%', '\\_'], $search);
-
-            $query->where(function ($q) use ($normalizedSearch, $firstPartSearch, $rawSearch) {
-                $q->where('barcode_material', 'like', "%{$firstPartSearch}%")
-                    ->orWhere('barcode_raw', 'like', "%{$normalizedSearch}%")
-                    ->orWhere('material_name', 'like', "%{$normalizedSearch}%")
-                    ->orWhere('material_code', 'like', "%{$normalizedSearch}%")
-                    ->orWhere('plants.name', 'like', "%{$rawSearch}%")
-                    ->orWhere('locations.name', 'like', "%{$rawSearch}%");
-            });
-        }
-
-        $filteredRecords = DB::query()
-            ->fromSub((clone $query), 'scanner_material_summary_count')
-            ->count();
+        $meta = $this->overviewService->materialSummaryMetadata($query);
+        $filteredRecords = $meta['records_count'];
 
         $maxLength = max((int) config('sto.datatable_max_length', 100), 1);
         $start = max((int) $request->input('start', 0), 0);
@@ -201,6 +226,7 @@ class ScanController extends Controller
                 'location' => 'location_name',
                 'shape_name' => 'shape_name',
                 'qty_total' => 'qty_total',
+                'kg_total' => 'kg_total',
                 'scan_count' => 'scan_count',
                 'max_created_at' => 'max_created_at',
             ];
@@ -220,10 +246,18 @@ class ScanController extends Controller
             'draw' => (int) $request->input('draw'),
             'recordsTotal' => $filteredRecords,
             'recordsFiltered' => $filteredRecords,
+            'total_scan_count' => $meta['total_scan_count'],
+            'total_kg' => $meta['total_kg'],
             'data' => $data->map(function ($item, int $index) use ($filteredRecords, $start) {
-                $size = in_array($item->shape_code, ['RF', 'RH'])
-                    ? "{$item->thickness} x {$item->width} x {$item->length}"
-                    : "⌀{$item->diameter} x {$item->length}";
+                $size = MaterialWeightService::formatSize(
+                    $item->shape_code,
+                    $item->thickness !== null ? (int) $item->thickness : null,
+                    $item->width !== null ? (int) $item->width : null,
+                    $item->diameter !== null ? (int) $item->diameter : null,
+                    $item->d_inner !== null ? (int) $item->d_inner : null,
+                    $item->d_outer !== null ? (int) $item->d_outer : null,
+                    $item->length !== null ? (int) $item->length : null,
+                );
 
                 return [
                     'no' => $filteredRecords - $start - $index,
@@ -235,10 +269,36 @@ class ScanController extends Controller
                     'shape_name' => ShapeFormatter::name($item->shape_code, $item->shape_name),
                     'size' => $size,
                     'qty_total' => (int) $item->qty_total,
+                    'kg_total' => round((float) $item->kg_total, 4),
                     'scan_count' => (int) $item->scan_count,
                 ];
             })->values(),
         ]);
+    }
+
+    public function exportMaterialSummaryExcel(Request $request)
+    {
+        $validated = $request->validate([
+            'plant_id' => ['nullable', 'integer'],
+            'location_id' => ['nullable', 'integer'],
+            'material_code' => ['nullable', 'string', 'max:50'],
+            'material_name' => ['nullable', 'string', 'max:255'],
+            'shape_code' => ['nullable', 'string', 'max:10'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'search' => ['nullable'],
+        ]);
+
+        $scopeUser = $request->user()->isValidator() ? null : $request->user();
+        $validated['category'] = $request->user()->stoCategory();
+        $searchInput = $request->input('search');
+        $search = is_array($searchInput) ? ($searchInput['value'] ?? '') : (string) $searchInput;
+        $fileName = 'STO_Material_Summary_'.now()->format('Ymd_His').'.xlsx';
+
+        return Excel::download(
+            new MaterialSummaryExport($scopeUser, $validated, $search),
+            $fileName
+        );
     }
 
     public function locations(Request $request): JsonResponse
@@ -248,9 +308,10 @@ class ScanController extends Controller
         ]);
 
         $locations = Location::active()
+            ->forCategory($request->user()->stoCategory())
             ->where('plant_id', $request->integer('plant_id'))
             ->orderBy('name')
-            ->get(['id', 'plant_id', 'name']);
+            ->get(['id', 'plant_id', 'category', 'name']);
 
         return response()->json([
             'success' => true,
@@ -260,8 +321,10 @@ class ScanController extends Controller
 
     public function storeLocation(StoreLocationRequest $request): JsonResponse
     {
+        $category = $request->user()->stoCategory();
         $location = $this->locationService->create($request->user(), [
             'plant_id' => $request->integer('plant_id'),
+            'category' => $category,
             'name' => $request->string('name')->toString(),
             'is_active' => true,
         ], 'location.created_from_scanner_setup');
@@ -272,6 +335,7 @@ class ScanController extends Controller
             'data' => [
                 'id' => $location->id,
                 'plant_id' => $location->plant_id,
+                'category' => $location->category,
                 'name' => $location->name,
             ],
         ], 201);
@@ -280,8 +344,12 @@ class ScanController extends Controller
     public function destroyLocation(Request $request, int $id): JsonResponse
     {
         $location = Location::findOrFail($id);
+        $category = $request->user()->stoCategory();
 
-        if ((int) $location->created_by_user_id !== (int) $request->user()->id) {
+        if (
+            (int) $location->created_by_user_id !== (int) $request->user()->id
+            || ($location->category ?? StoCategory::RAW_MATERIAL) !== $category
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak memiliki akses untuk menghapus Location/Rack ini.',
@@ -298,7 +366,10 @@ class ScanController extends Controller
 
     public function preview(PreviewScanRequest $request): JsonResponse
     {
-        $result = $this->scanService->preview($request->string('qr')->toString());
+        $result = $this->scanService->preview(
+            $request->string('qr')->toString(),
+            $request->user()->stoCategory(),
+        );
 
         if (! $result['valid']) {
             return response()->json([
@@ -326,7 +397,12 @@ class ScanController extends Controller
             ], 422);
         }
 
-        $duplicate = $this->scanService->isDuplicate($request->string('barcode_material')->toString());
+        $duplicate = $this->scanService->isDuplicate(
+            $request->string('barcode_material')->toString(),
+            $request->filled('plant_id') ? $request->integer('plant_id') : null,
+            $request->filled('location_id') ? $request->integer('location_id') : null,
+            $request->user()->stoCategory(),
+        );
 
         return response()->json([
             'success' => true,
@@ -374,12 +450,15 @@ class ScanController extends Controller
 
     public function recent(Request $request): JsonResponse
     {
+        $category = $request->user()->stoCategory();
         $scanContext = session('scan_context');
-        $plantId = $scanContext ? $scanContext['plant_id'] : null;
-        $locationId = $scanContext ? $scanContext['location_id'] : null;
+        $contextMatches = $scanContext && (($scanContext['category'] ?? StoCategory::RAW_MATERIAL) === $category);
+        $plantId = $contextMatches ? ($scanContext['plant_id'] ?? null) : null;
+        $locationId = $contextMatches ? ($scanContext['location_id'] ?? null) : null;
 
-        $paginator = $this->recentScanPaginator($request->user()->id, (int) $request->input('page', 1), $plantId, $locationId);
+        $paginator = $this->recentScanPaginator($request->user()->id, $category, (int) $request->input('page', 1), $plantId, $locationId);
         $totalToday = ScanResult::forUser($request->user()->id)
+            ->forCategory($category)
             ->today()
             ->when($plantId, fn ($q) => $q->where('plant_id', $plantId))
             ->when($locationId, fn ($q) => $q->where('location_id', $locationId))
@@ -412,10 +491,11 @@ class ScanController extends Controller
         ]);
     }
 
-    private function recentScanPaginator(int $userId, int $page, ?int $plantId = null, ?int $locationId = null)
+    private function recentScanPaginator(int $userId, string $category, int $page, ?int $plantId = null, ?int $locationId = null)
     {
         return ScanResult::query()
             ->with(['plant', 'location'])
+            ->forCategory($category)
             ->forUser($userId)
             ->today()
             ->when($plantId, fn ($query) => $query->where('plant_id', $plantId))

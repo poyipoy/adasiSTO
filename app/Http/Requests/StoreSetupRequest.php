@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Location;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -9,7 +10,7 @@ class StoreSetupRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isScanner() === true;
+        return $this->user()?->isOperator() === true;
     }
 
     public function rules(): array
@@ -23,18 +24,19 @@ class StoreSetupRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            if (!$this->filled(['plant_id', 'location_id'])) {
+            if (! $this->filled(['plant_id', 'location_id']) || ! $this->user()) {
                 return;
             }
 
-            $locationBelongsToPlant = \App\Models\Location::query()
+            $locationBelongsToPlant = Location::query()
                 ->where('id', $this->integer('location_id'))
                 ->where('plant_id', $this->integer('plant_id'))
+                ->where('category', $this->user()->stoCategory())
                 ->where('is_active', true)
                 ->exists();
 
-            if (!$locationBelongsToPlant) {
-                $validator->errors()->add('location_id', 'Location tidak valid untuk plant yang dipilih.');
+            if (! $locationBelongsToPlant) {
+                $validator->errors()->add('location_id', 'Location tidak valid untuk plant atau kategori yang dipilih.');
             }
         });
     }

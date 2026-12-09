@@ -14,6 +14,7 @@ class ActiveStoService
     public const NO_ACTIVE_STO_MESSAGE = 'Tidak ada STO aktif yang tersedia. Silakan hubungi Admin.';
 
     private const CACHE_KEY = 'active_sto';
+
     private const CACHE_TTL = 60; // seconds
 
     public function __construct(private ActivityLogService $activityLog) {}
@@ -32,7 +33,7 @@ class ActiveStoService
     {
         $activeSto = $this->active();
 
-        if (!$activeSto) {
+        if (! $activeSto) {
             abort(422, self::NO_ACTIVE_STO_MESSAGE);
         }
 
@@ -46,6 +47,7 @@ class ActiveStoService
     public function forgetCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+        OverviewService::forgetAdminDashboardCache();
     }
 
     public function activate(StoCode $stoCode, ?User $actor = null): StoCode

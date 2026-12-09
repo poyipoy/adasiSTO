@@ -3,15 +3,17 @@
 namespace App\Exports;
 
 use App\Services\ExportService;
+use App\Services\ShapeFormatter;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ScanResultsExport implements FromQuery, WithHeadings, WithMapping, WithStyles, ShouldAutoSize
+class ScanResultsExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
 {
     use Exportable;
 
@@ -36,9 +38,12 @@ class ScanResultsExport implements FromQuery, WithHeadings, WithMapping, WithSty
             'Thickness',
             'Width',
             'Diameter',
+            'D. Outer',
+            'D. Inner',
             'Length',
             'Lot Number',
             'Qty',
+            'Total Kg',
             'User',
             'Plant',
             'Location/Rack',
@@ -59,13 +64,16 @@ class ScanResultsExport implements FromQuery, WithHeadings, WithMapping, WithSty
             $scanResult->barcode_material,
             $scanResult->material_code,
             $scanResult->material_name,
-            $scanResult->shape_name,
+            ShapeFormatter::name($scanResult->shape_code, $scanResult->shape_name),
             $scanResult->thickness,
             $scanResult->width,
             $scanResult->diameter,
+            $scanResult->d_outer,
+            $scanResult->d_inner,
             $scanResult->length,
             $scanResult->lot_number,
             $scanResult->qty,
+            $scanResult->total_kg !== null ? round((float) $scanResult->total_kg, 4) : null,
             $scanResult->user->name ?? '-',
             $scanResult->plant->name ?? '-',
             $scanResult->location->name ?? '-',
@@ -86,7 +94,7 @@ class ScanResultsExport implements FromQuery, WithHeadings, WithMapping, WithSty
                     'color' => ['rgb' => '0b2545'],
                 ],
                 'fill' => [
-                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'fillType' => Fill::FILL_SOLID,
                     'startColor' => ['rgb' => '17f0de'],
                 ],
             ],

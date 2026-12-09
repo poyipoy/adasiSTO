@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\ActiveStoService;
+use App\Services\MaterialWeightService;
 use App\Services\ShapeFormatter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -35,6 +36,7 @@ class ScanResult extends Model
     protected $fillable = [
         'user_id',
         'sto_code_id',
+        'category',
         'plant_id',
         'location_id',
         'sto_code',
@@ -49,7 +51,11 @@ class ScanResult extends Model
         'thickness',
         'width',
         'diameter',
+        'd_inner',
+        'd_outer',
         'length',
+        'unit_kg',
+        'total_kg',
         'keterangan',
         'scan_source',
     ];
@@ -60,8 +66,12 @@ class ScanResult extends Model
             'thickness' => 'integer',
             'width' => 'integer',
             'diameter' => 'integer',
+            'd_inner' => 'integer',
+            'd_outer' => 'integer',
             'length' => 'integer',
             'qty' => 'integer',
+            'unit_kg' => 'float',
+            'total_kg' => 'float',
         ];
     }
 
@@ -95,6 +105,15 @@ class ScanResult extends Model
         return $query->where('scan_results.user_id', $userId);
     }
 
+    public function scopeForCategory(Builder $query, ?string $category): Builder
+    {
+        if ($category === null || $category === '') {
+            return $query;
+        }
+
+        return $query->where('scan_results.category', $category);
+    }
+
     public function scopeLatestFirst($query)
     {
         return $query->orderBy('scan_results.created_at', 'desc')->orderBy('scan_results.id', 'desc');
@@ -109,18 +128,15 @@ class ScanResult extends Model
 
     public function getSizeAttribute(): string
     {
-        if (in_array($this->shape_code, ['RF', 'RH'])) {
-            return $this->formatDimension($this->thickness)
-                .' x '.$this->formatDimension($this->width)
-                .' x '.$this->formatDimension($this->length);
-        }
-
-        if ($this->shape_code === 'RR') {
-            return '⌀'.$this->formatDimension($this->diameter)
-                .' x '.$this->formatDimension($this->length);
-        }
-
-        return '-';
+        return MaterialWeightService::formatSize(
+            $this->shape_code,
+            $this->thickness,
+            $this->width,
+            $this->diameter,
+            $this->d_inner,
+            $this->d_outer,
+            $this->length,
+        );
     }
 
     protected function shapeName(): Attribute

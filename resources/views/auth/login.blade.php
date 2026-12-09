@@ -8,13 +8,13 @@
     <link rel="icon" type="image/png" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
     <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
     <link rel="apple-touch-icon" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('vendor/@fontsource/inter/index.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/source-sans-pro/source-sans-pro.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/adasi-splash.css') }}">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Inter', -apple-system, sans-serif;
+            font-family: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -65,7 +65,7 @@
         .brand h1 {
             font-size: 15px;
             font-weight: 700;
-            color: #1d252c;
+            color: #1a1a1a;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
@@ -211,19 +211,20 @@
         .contact-icon {
             width: 48px;
             height: 48px;
-            background: #eef2f6;
+            background: #c8e9f4;
+            border: 1px solid #8ec5d9;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 16px;
-            color: #0072ce;
+            color: #1d5f8a;
         }
 
         .contact-title {
             font-size: 15px;
             font-weight: 700;
-            color: #1d252c;
+            color: #1a1a1a;
             margin-bottom: 8px;
             text-transform: uppercase;
             letter-spacing: 0.5px;

@@ -73,7 +73,14 @@ class IntegratedRevisionTest extends TestCase
         $inactiveValidator = User::factory()->validator()->create(['is_active' => false]);
         $this->actingAs($inactiveValidator)->get('/admin/generate-barcode')->assertForbidden();
 
-        $payload = $this->barcodeRequestPayload(['shape_code' => 'RH', 'print_count' => 50]);
+        $payload = $this->barcodeRequestPayload([
+            'shape_code' => 'RH',
+            'thickness' => null,
+            'width' => null,
+            'd_outer' => 20,
+            'd_inner' => 10,
+            'print_count' => 50,
+        ]);
 
         $this->actingAs($this->validator)
             ->postJson('/admin/api/generate-barcode', $payload)
@@ -92,7 +99,7 @@ class IntegratedRevisionTest extends TestCase
         $this->assertSame(BarcodeRequest::STATUS_PENDING, $barcodeRequest->status);
         $this->assertSame(1, $barcodeRequest->qty);
         $this->assertSame(50, $barcodeRequest->print_count);
-        $this->assertSame('HOLLOW', $barcodeRequest->shape_name);
+        $this->assertSame('Hollow', $barcodeRequest->shape_name);
 
         $this->actingAs($this->validator)
             ->postJson(route('admin.api.generate-barcode.reject', $barcodeRequest), [
@@ -105,7 +112,7 @@ class IntegratedRevisionTest extends TestCase
         $this->actingAs($this->validator)
             ->postJson(route('admin.api.generate-barcode.generate', $barcodeRequest))
             ->assertCreated()
-            ->assertJsonPath('full_barcode', 'RH1H010-00200030B|LOT-ADD-001|1');
+            ->assertJsonPath('full_barcode', 'RH1H020-00100030B|LOT-ADD-001|1');
     }
 
     public function test_print_items_reuse_one_qr_per_request_and_print_reprint_are_audited(): void
@@ -566,7 +573,7 @@ class IntegratedRevisionTest extends TestCase
             ->assertJsonPath('recordsFiltered', 1)
             ->assertJsonPath('data.0.qty_total', 5)
             ->assertJsonPath('data.0.scan_count', 2)
-            ->assertJsonPath('data.0.shape_name', 'FLAT');
+            ->assertJsonPath('data.0.shape_name', 'Flat');
 
         $validatorSummary = $this->actingAs($this->validator)
             ->getJson('/api/scan/material-summary?draw=1&start=0&length=25');
@@ -574,7 +581,7 @@ class IntegratedRevisionTest extends TestCase
             ->assertJsonPath('recordsFiltered', 1)
             ->assertJsonPath('data.0.qty_total', 5)
             ->assertJsonPath('data.0.scan_count', 2)
-            ->assertJsonPath('data.0.shape_name', 'FLAT');
+            ->assertJsonPath('data.0.shape_name', 'Flat');
     }
 
     public function test_admin_can_delete_unused_location_with_pristine_rack_placeholder(): void

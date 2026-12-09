@@ -9,11 +9,13 @@ class StoreLocationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isScanner() === true;
+        return $this->user()?->isOperator() === true;
     }
 
     public function rules(): array
     {
+        $category = $this->user()?->stoCategory();
+
         return [
             'plant_id' => ['required', 'integer', Rule::exists('plants', 'id')->where('is_active', true)],
             'name' => [
@@ -21,7 +23,8 @@ class StoreLocationRequest extends FormRequest
                 'string',
                 'max:100',
                 Rule::unique('locations', 'name')->where(fn ($query) => $query
-                    ->where('plant_id', $this->integer('plant_id'))),
+                    ->where('plant_id', $this->integer('plant_id'))
+                    ->when($category, fn ($q) => $q->where('category', $category))),
             ],
         ];
     }

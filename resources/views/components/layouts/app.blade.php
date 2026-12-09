@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
     <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
     <link rel="apple-touch-icon" href="{{ asset('assets/images/logo-adasi.png') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('vendor/@fontsource/inter/index.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/source-sans-pro/source-sans-pro.css') }}">
     <link href="{{ asset('vendor/boxicons/boxicons.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('vendor/datatables/jquery.dataTables.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/sweetalert2/sweetalert2.min.css') }}">
@@ -31,39 +31,52 @@
         }
 
         :root {
-            --topbar-bg: #1d252c;
-            --topbar-height: 44px;
+            --topbar-bg: #383838;
+            --topbar-muted: #999999;
+            --topbar-height: 40px;
             --workspace-headbar-height: 40px;
-            --sidebar-bg: #161719;
-            --sidebar-hover: #2a2b2f;
-            --sidebar-active: #3d3d42;
+            --sidebar-bg: #26272a;
+            --sidebar-hover: #4f5359;
+            --sidebar-active: #50535a;
             --sidebar-width: 280px;
-            --sidebar-border: #2f3035;
-            --sidebar-text: #e2e8f0;
-            --sidebar-icon: #cdd5e0;
-            --workspace-bg: #e1e6eb;
+            --sidebar-border: #212224;
+            --sidebar-text: #ffffff;
+            --sidebar-icon: #e2e8f0;
+            --workspace-bg: #d8d8d8;
             --surface: #ffffff;
-            --border: #cdd5e0;
-            --border-light: #e2e8f0;
-            --row-hover: #f0f0f0;
-            --row-selected: #d3e3fd;
-            --primary: #0066d4;
-            --primary-dark: #0054b3;
+            --border: #b7b7ba;
+            --border-light: #d8d8d8;
+            --row-hover: #ebebeb;
+            --row-selected: #c8e9f4;
+            --primary: #2578a9;
+            --primary-dark: #1d5f8a;
             --text: #1a1a1a;
             --text-secondary: #5c5c5c;
-            --text-muted: #808b99;
-            --success: #197f4c;
-            --warning: #f28b00;
-            --danger: #b92525;
-            --tab-bg: #e1e6eb;
+            --text-muted: #5c5c5c;
+            --success: #397514;
+            --warning: #683500;
+            --danger: #861111;
+            --status-error-bg: #f6caca;
+            --status-error-fg: #861111;
+            --status-error-border: #e09f9f;
+            --status-warn-bg: #fbe9bf;
+            --status-warn-fg: #683500;
+            --status-warn-border: #e2be73;
+            --status-info-bg: #c8e9f4;
+            --status-info-fg: #1d5f8a;
+            --status-info-border: #8ec5d9;
+            --status-success-bg: #d5f6c0;
+            --status-success-fg: #134d13;
+            --status-success-border: #9bd67b;
+            --tab-bg: #d8d8d8;
             --tab-active-bg: #ffffff;
-            --tab-active-border: #0066d4;
-            --table-header-bg: #f5f6f8;
-            --table-header-text: #5c5c5c;
+            --tab-active-border: #2578a9;
+            --table-header-bg: #d8d8d8;
+            --table-header-text: #1a1a1a;
         }
 
         body {
-            font-family: "Inter", "Segoe UI", Arial, sans-serif;
+            font-family: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
             font-size: 13px;
             background: var(--workspace-bg);
             color: var(--text);
@@ -272,10 +285,8 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 0 10px 0 17px;
+            padding: 0 14px 0 21px;
             border: 0;
-            border-left: 4px solid transparent;
-            border-right: 4px solid transparent;
             border-radius: 0;
             background: transparent;
             color: var(--sidebar-text);
@@ -291,7 +302,6 @@
 
         .sidebar-section-toggle:hover {
             background: var(--sidebar-hover);
-            border-left-color: rgba(255, 255, 255, 0.5);
         }
 
         .sidebar-section-toggle:hover .sidebar-section-label,
@@ -303,7 +313,6 @@
         .sidebar-section.is-floating-open>.sidebar-section-toggle {
             background: var(--sidebar-active);
             color: var(--sidebar-text);
-            border-left-color: var(--primary);
         }
 
         .sidebar-section-icon,
@@ -376,10 +385,9 @@
             align-items: center;
             gap: 12px;
             min-height: 34px;
-            padding: 7px 10px 7px 38px;
+            padding: 7px 10px 7px 41px;
             font-size: 13px;
             color: var(--sidebar-text);
-            border-left: 3px solid transparent;
             border-radius: 0;
             text-decoration: none;
         }
@@ -393,7 +401,7 @@
         .nav-item.active {
             background: var(--sidebar-active);
             color: var(--sidebar-text);
-            border-left-color: var(--primary);
+            font-weight: 600;
         }
 
         .nav-item span {
@@ -799,13 +807,13 @@
 
         .btn-success {
             background: var(--success);
-            border-color: #1a8a59;
+            border-color: var(--status-success-fg);
             color: #fff;
         }
 
         .btn-danger {
             background: var(--danger);
-            border-color: #b91c1c;
+            border-color: var(--status-error-fg);
             color: #fff;
         }
 
@@ -996,30 +1004,93 @@
 
         .badge-valid,
         .badge-success {
-            background: #dcfce7;
-            color: #166534;
-            border: 1px solid #bbf7d0;
+            background: var(--status-success-bg);
+            color: var(--status-success-fg);
+            border: 1px solid var(--status-success-border);
         }
 
         .badge-invalid,
         .badge-danger {
-            background: #fee2e2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
+            background: var(--status-error-bg);
+            color: var(--status-error-fg);
+            border: 1px solid var(--status-error-border);
         }
 
         .badge-duplicate,
         .badge-warning,
         .badge-pending {
-            background: #fef3c7;
-            color: #b45309;
-            border: 1px solid #fde68a;
+            background: var(--status-warn-bg);
+            color: var(--status-warn-fg);
+            border: 1px solid var(--status-warn-border);
         }
 
         .badge-info {
-            background: #e0f2fe;
-            color: #0369a1;
-            border: 1px solid #bae6fd;
+            background: var(--status-info-bg);
+            color: var(--status-info-fg);
+            border: 1px solid var(--status-info-border);
+        }
+
+        /* STO category colors (one source): Finished Good = amber, Raw Material = blue. */
+        .badge-category-fg {
+            background: var(--status-warn-bg);
+            color: var(--status-warn-fg);
+            border: 1px solid var(--status-warn-border);
+        }
+
+        .badge-category-rm {
+            background: var(--status-info-bg);
+            color: var(--status-info-fg);
+            border: 1px solid var(--status-info-border);
+        }
+
+        .sto-category-banner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            border: 1px solid;
+            border-radius: 2px;
+        }
+
+        .sto-category-banner--fg {
+            background: var(--status-warn-bg);
+            color: var(--status-warn-fg);
+            border-color: var(--status-warn-fg);
+        }
+
+        .sto-category-banner--rm {
+            background: var(--status-info-bg);
+            color: var(--status-info-fg);
+            border-color: var(--status-info-fg);
+        }
+
+        .sto-category-banner__icon {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+        }
+
+        .sto-category-banner__heading {
+            margin: 0;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .sto-category-banner__title {
+            display: block;
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .sto-category-banner__context {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--text-secondary);
         }
 
         .modal-overlay {
@@ -1083,24 +1154,29 @@
         .toast {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-left: 3px solid var(--primary);
+            border-radius: 2px;
             padding: 8px 12px;
             font-size: 12px;
             font-weight: 500;
             min-width: 220px;
+            color: var(--text);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
         }
 
         .toast-success {
-            border-left-color: var(--success);
+            border-color: var(--status-success-border);
+            background: var(--status-success-bg);
+            color: var(--status-success-fg);
         }
 
         .toast-error {
-            border-left-color: var(--danger);
+            border-color: var(--status-error-border);
+            background: var(--status-error-bg);
+            color: var(--status-error-fg);
         }
 
         .mono {
-            font-family: Consolas, "Courier New", monospace;
+            font-family: inherit;
         }
 
         @media (max-width: 768px) {
@@ -1499,6 +1575,12 @@
             height: 14px;
             stroke-width: 2.5;
         }
+        .sidebar-section-toggle:focus-visible,
+        .nav-item:focus-visible,
+        .pill:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
     </style>
     @stack('styles')
 </head>
@@ -1543,20 +1625,20 @@
         if (auth()->user()->isAdmin()) {
             $sidebarBadges = \Illuminate\Support\Facades\Cache::remember('sidebar_badges', 15, function () {
                 try {
+                    $activeStoId = app(\App\Services\ActiveStoService::class)->active()?->id;
+                    // Rack Confirmation only covers Raw Material locations.
+                    $unconfirmedRak = $activeStoId
+                        ? \App\Models\Location::active()
+                            ->where('category', \App\Support\StoCategory::RAW_MATERIAL)
+                            ->whereDoesntHave('rackConfirmations', fn ($query) => $query
+                                ->where('sto_code_id', $activeStoId)
+                                ->where('status', \App\Models\RackConfirmation::STATUS_CONFIRMED))
+                            ->count()
+                        : 0;
+
                     return [
                         'pending_barcode' => \App\Models\BarcodeRequest::where('status', 'pending')->count(),
-                        'unconfirmed_rak' => (function () {
-                            $activeStoId = app(\App\Services\ActiveStoService::class)->active()?->id;
-                            if (! $activeStoId) {
-                                return 0;
-                            }
-
-                            return \App\Models\Location::active()
-                                ->whereDoesntHave('rackConfirmations', fn ($query) => $query
-                                    ->where('sto_code_id', $activeStoId)
-                                    ->where('status', \App\Models\RackConfirmation::STATUS_CONFIRMED))
-                                ->count();
-                        })(),
+                        'unconfirmed_rak' => $unconfirmedRak,
                     ];
                 } catch (\Throwable $exception) {
                     return [
@@ -1719,6 +1801,47 @@
                             </div>
                         </div>
                         <div
+                            class="sidebar-section {{ request()->routeIs('admin.fg.*') ? 'is-open has-active' : '' }}">
+                            <button type="button" class="sidebar-section-toggle" data-sidebar-toggle title="Finished Good" aria-expanded="{{ request()->routeIs('admin.fg.*') ? 'true' : 'false' }}">
+                                <svg class="sidebar-section-icon" fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                                <span class="sidebar-section-label">Finished Good</span>
+                                <svg class="sidebar-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <div class="sidebar-section-items">
+                                <div class="sidebar-section-items-inner">
+                                    <a href="{{ route('admin.fg.scan-results') }}"
+                                        class="nav-item {{ request()->routeIs('admin.fg.scan-results') ? 'active' : '' }}"
+                                        title="All Scan Results"><svg fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2">
+                                            </path>
+                                        </svg> <span>All Scan Results</span></a>
+                                    <a href="{{ route('admin.fg.history.delete-barcode') }}"
+                                        class="nav-item {{ request()->routeIs('admin.fg.history.delete-barcode') ? 'active' : '' }}"
+                                        title="History Delete Barcode"><svg fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M5 8h14M9 8V5h6v3m-8 0 1 12h8l1-12M10 12v5m4-5v5"></path>
+                                        </svg> <span>History Delete Barcode</span></a>
+                                    <a href="{{ route('admin.fg.material-summary') }}"
+                                        class="nav-item {{ request()->routeIs('admin.fg.material-summary') ? 'active' : '' }}"
+                                        title="Material Summary"><svg fill="none" stroke="currentColor" stroke-width="2"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707L13.293 3.293A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z">
+                                            </path>
+                                        </svg> <span>Material Summary</span></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div
                             class="sidebar-section {{ request()->routeIs('admin.master-sto') || request()->routeIs('admin.master-plant') || request()->routeIs('admin.master-material') || request()->routeIs('admin.master-keterangan') || request()->routeIs('admin.master-location') || request()->routeIs('admin.users') ? 'is-open has-active' : '' }}">
                             <button type="button" class="sidebar-section-toggle" data-sidebar-toggle title="Master Data">
                                 <svg class="sidebar-section-icon" fill="none" stroke="currentColor" stroke-width="2"
@@ -1786,6 +1909,66 @@
                                 </div>
                             </div>
                         </div>
+            @elseif(auth()->user()->isScannerFg())
+                <div
+                    class="sidebar-section {{ request()->routeIs('scan.overview') || request()->routeIs('scan.setup') || request()->routeIs('scan.scanner') || request()->routeIs('scan.history') || request()->routeIs('scan.material-summary') ? 'is-open has-active' : '' }}">
+                    <button type="button" class="sidebar-section-toggle" data-sidebar-toggle title="Scan Finished Good" aria-expanded="{{ request()->routeIs('scan.overview') || request()->routeIs('scan.setup') || request()->routeIs('scan.scanner') || request()->routeIs('scan.history') || request()->routeIs('scan.material-summary') ? 'true' : 'false' }}">
+                        <svg class="sidebar-section-icon" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                        </svg>
+                        <span class="sidebar-section-label">Scan Finished Good</span>
+                        <svg class="sidebar-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </button>
+                    <div class="sidebar-section-items">
+                        <div class="sidebar-section-items-inner">
+                            <a href="{{ route('scan.overview') }}"
+                                class="nav-item {{ request()->routeIs('scan.overview') ? 'active' : '' }}" title="Overview">
+                                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"></path>
+                                </svg>
+                                <span>Overview</span>
+                            </a>
+                            <a href="{{ route('scan.setup') }}"
+                                class="nav-item {{ request()->routeIs('scan.setup') ? 'active' : '' }}"
+                                title="Setup STO"><svg fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+                                    </path>
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z">
+                                    </path>
+                                </svg> <span>Setup STO</span></a>
+                            <a href="{{ route('scan.scanner') }}"
+                                class="nav-item {{ request()->routeIs('scan.scanner') ? 'active' : '' }}"
+                                title="Scanner"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z">
+                                    </path>
+                                </svg> <span>Scanner</span></a>
+                            <a href="{{ route('scan.history') }}"
+                                class="nav-item {{ request()->routeIs('scan.history') ? 'active' : '' }}"
+                                title="Scan History Finished Good"><svg fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg> <span>Scan History Finished Good</span></a>
+                            <a href="{{ route('scan.material-summary') }}"
+                                class="nav-item {{ request()->routeIs('scan.material-summary') ? 'active' : '' }}"
+                                title="Material Summary Finished Good"><svg fill="none" stroke="currentColor" stroke-width="2"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707L13.293 3.293A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z">
+                                    </path>
+                                </svg> <span>Material Summary Finished Good</span></a>
+                        </div>
+                    </div>
+                </div>
             @else
                 <div
                     class="sidebar-section {{ request()->routeIs('scan.overview') || request()->routeIs('scan.setup') || request()->routeIs('scan.scanner') || request()->routeIs('scan.history') || request()->routeIs('scan.barcode-request') || request()->routeIs('scan.material-summary') || request()->routeIs('admin.material-double*') || request()->routeIs('admin.generate-barcode*') || request()->routeIs('admin.rack-confirmation*') || request()->routeIs('history.delete-barcode') ? 'is-open has-active' : '' }}">
@@ -2218,7 +2401,9 @@
                             return false;
                         }
 
-                        $(this).closest('.sidebar-section').toggleClass('is-open');
+                        const $section = $(this).closest('.sidebar-section');
+                        $section.toggleClass('is-open');
+                        $(this).attr('aria-expanded', $section.hasClass('is-open') ? 'true' : 'false');
                     });
 
                     // Hide floating menu when clicking outside
@@ -2254,7 +2439,9 @@
                         $('.sidebar a.nav-item').removeClass('active');
                         $(this).addClass('active');
                         $('.sidebar-section').removeClass('has-active');
-                        $(this).closest('.sidebar-section').addClass('is-open has-active');
+                        const $activeSection = $(this).closest('.sidebar-section');
+                        $activeSection.addClass('is-open has-active');
+                        $activeSection.children('[data-sidebar-toggle]').attr('aria-expanded', 'true');
 
                         if (window.innerWidth <= 768) {
                             const sidebar = document.getElementById('sidebar');
@@ -2612,8 +2799,8 @@
                     showCancelButton: true,
                     confirmButtonText: 'Tetap di Sini',
                     cancelButtonText: 'Keluar',
-                    confirmButtonColor: '#0066d4',
-                    cancelButtonColor: '#b92525',
+                    confirmButtonColor: '#2578a9',
+                    cancelButtonColor: '#861111',
                     reverseButtons: false
                 }).then(function (result) {
                     dialogOpen = false;
@@ -2627,6 +2814,7 @@
         })();
     </script>
     @include('components.searchable-location-select')
+    @include('components.clearable-filters')
     @stack('scripts')
 
     @if(session('success'))

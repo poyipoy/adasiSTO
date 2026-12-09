@@ -6,7 +6,7 @@
 </div>
 
 @if(isset($filters) && count($filters) > 0)
-<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;" data-filter-panel>
     @foreach($filters as $filter)
         @php
             $type = $filter['type'] ?? 'select';
@@ -236,6 +236,16 @@
                         if (column.type === 'boolean') {
                             return `<span class="badge ${value ? 'badge-valid' : 'badge-invalid'}">${value ? 'On' : 'Off'}</span>`;
                         }
+                        if (column.type === 'category') {
+                            const isFg = value === 'finished_good';
+                            const label = isFg ? 'Finished Good' : 'Raw Material';
+                            return `<span class="badge ${isFg ? 'badge-category-fg' : 'badge-category-rm'}">${label}</span>`;
+                        }
+                        const fieldDef = fields.find(f => f.name === column.data);
+                        if (fieldDef?.type === 'select' && Array.isArray(fieldDef.options)) {
+                            const opt = fieldDef.options.find(o => String(o.value) === String(value ?? ''));
+                            if (opt) return escapeHtml(opt.label);
+                        }
                         return escapeHtml(value ?? '-');
                     }
                 })),
@@ -285,8 +295,13 @@
 
     function resetFilters() {
         $('.filter-select, .filter-input').val('');
+        window.StoClearableFilters?.syncAll();
         reloadTable();
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        window.StoClearableFilters?.register('[data-filter-panel]', () => {});
+    });
 
     function openCreate() {
         if (!closeActiveEditor(true, () => openCreate())) {
@@ -408,6 +423,8 @@
     function normalizeValidatorForRole(data) {
         if (data.role === 'admin' && Object.prototype.hasOwnProperty.call(data, 'is_validator')) {
             data.is_validator = '1';
+        } else if (data.role === 'scanner_fg' && Object.prototype.hasOwnProperty.call(data, 'is_validator')) {
+            data.is_validator = '0';
         }
 
         return data;
@@ -509,6 +526,9 @@
 
         if (roleInput.value === 'admin') {
             validatorInput.checked = true;
+            validatorInput.disabled = true;
+        } else if (roleInput.value === 'scanner_fg') {
+            validatorInput.checked = false;
             validatorInput.disabled = true;
         } else {
             validatorInput.disabled = false;

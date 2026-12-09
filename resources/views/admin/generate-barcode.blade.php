@@ -71,41 +71,50 @@
     }
     .barcode-validation-summary {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        justify-content: space-between;
         gap: 12px;
-        padding: 12px 14px;
+        padding: 10px 12px;
         margin-bottom: 14px;
         border: 1px solid var(--border);
-        border-left-width: 4px;
-        background: #f7f9fb;
+        border-radius: 2px;
+        background: var(--table-header-bg, #f7f8fa);
     }
     .barcode-validation-summary.is-valid {
-        border-left-color: var(--success);
-        background: #f0fdf4;
+        border-color: var(--status-success-border, #9bd67b);
+        background: var(--status-success-bg, #d5f6c0);
     }
     .barcode-validation-summary.is-invalid {
-        border-left-color: var(--danger);
-        background: #fff5f5;
+        border-color: var(--status-error-border, #e09f9f);
+        background: var(--status-error-bg, #f6caca);
+    }
+    .barcode-validation-summary-main {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        min-width: 0;
     }
     .barcode-validation-summary-icon {
-        width: 34px;
-        height: 34px;
-        flex: 0 0 34px;
-        display: grid;
-        place-items: center;
-        font-size: 28px;
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-top: 1px;
     }
     .barcode-validation-summary.is-valid .barcode-validation-summary-icon,
     .barcode-validation-summary.is-valid .barcode-validation-status {
-        color: var(--success);
+        color: var(--status-success-fg, #134d13);
     }
     .barcode-validation-summary.is-invalid .barcode-validation-summary-icon,
     .barcode-validation-summary.is-invalid .barcode-validation-status {
-        color: var(--danger);
+        color: var(--status-error-fg, #861111);
     }
     .barcode-validation-status {
         display: block;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
         line-height: 1.3;
     }
@@ -113,45 +122,153 @@
         margin-top: 2px;
         color: var(--text-secondary);
         font-size: 12px;
+        line-height: 1.4;
     }
     .barcode-validation-code {
-        padding: 11px 14px;
-        margin-bottom: 14px;
-        border: 1px solid #334155;
-        background: #17212b;
-        color: #d9f99d;
-        font-family: Consolas, "Courier New", monospace;
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 1.4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        margin-bottom: 16px;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        background: var(--table-header-bg, #f7f8fa);
+        color: var(--text);
         overflow-wrap: anywhere;
+    }
+    .barcode-validation-code-main {
+        min-width: 0;
+        flex: 1;
     }
     .barcode-validation-code span {
         display: block;
-        margin-bottom: 3px;
-        color: #a7b4c3;
-        font-family: Inter, "Segoe UI", sans-serif;
+        margin-bottom: 2px;
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .form-control.is-invalid {
+        border-color: var(--danger) !important;
+        background-color: #fffafa !important;
+    }
+    .field-error-text {
+        display: none;
+        color: var(--danger);
+        font-size: 11px;
+        font-weight: 600;
+        margin-top: 4px;
+    }
+    .field-error-text.is-visible {
+        display: block;
+    }
+    .gb-label-preview {
+        border: 1.5px solid #1a1a1a;
+        background: #ffffff;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        border-radius: 2px;
+    }
+    .gb-label-preview-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text);
+        border-bottom: 1px solid var(--border-light);
+        padding-bottom: 5px;
+    }
+    .gb-label-preview-body {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .gb-label-preview-qr {
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+        border: 1px solid var(--border-light);
+        background: #fff;
+        display: block;
+    }
+    .gb-label-preview-meta {
+        min-width: 0;
+        flex: 1;
+    }
+    .gb-label-preview-code {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--primary);
+        overflow-wrap: anywhere;
+    }
+    .gb-label-preview-lot {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+        margin-top: 2px;
+    }
+    .gb-label-preview-detail {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 3px;
+        overflow-wrap: anywhere;
+    }
+    .gb-qr-qty-note {
+        display: inline-block;
+        padding: 2px 6px;
+        border: 1px solid var(--border);
+        background: var(--table-header-bg);
+        color: var(--text-secondary);
         font-size: 10px;
         font-weight: 600;
-        text-transform: uppercase;
+        border-radius: 2px;
     }
     .barcode-validation-code strong {
         display: block;
-        color: #d9f99d;
-        font: inherit;
+        color: var(--primary);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: 0.01em;
+    }
+    .barcode-copy-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 30px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .barcode-copy-btn:hover {
+        background: var(--row-hover, #f0f0f0);
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+    .barcode-copy-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 1px;
     }
     .barcode-validation-section-title {
         margin: 0 0 8px;
         color: var(--text);
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: uppercase;
+        font-size: 13px;
+        font-weight: 600;
     }
     .barcode-validation-meta {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 20px;
-        margin-bottom: 16px;
+        margin: 0 0 16px;
         border-top: 1px solid var(--border-light);
     }
     .barcode-validation-meta-item {
@@ -161,72 +278,109 @@
     }
     .barcode-validation-meta-label {
         display: block;
-        margin-bottom: 2px;
+        margin: 0 0 2px;
         color: var(--text-secondary);
         font-size: 11px;
     }
     .barcode-validation-meta-value {
         display: block;
+        margin: 0;
         color: var(--text);
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 600;
         overflow-wrap: anywhere;
     }
     .barcode-validation-meta-value.is-mono {
-        font-family: Consolas, "Courier New", monospace;
+        font-family: inherit;
     }
     .barcode-validation-checks {
+        list-style: none;
+        margin: 0;
+        padding: 0;
         border-top: 1px solid var(--border-light);
     }
     .barcode-validation-check {
-        display: grid;
-        grid-template-columns: 24px minmax(0, 1fr) auto;
-        gap: 8px;
-        align-items: start;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
         padding: 9px 0;
         border-bottom: 1px solid var(--border-light);
     }
+    .barcode-validation-check-main {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+    }
     .barcode-validation-check-icon {
-        font-size: 19px;
-        line-height: 1;
-    }
-    .barcode-validation-check.is-valid .barcode-validation-check-icon,
-    .barcode-validation-check.is-valid .barcode-validation-check-state {
-        color: var(--success);
-    }
-    .barcode-validation-check.is-invalid .barcode-validation-check-icon,
-    .barcode-validation-check.is-invalid .barcode-validation-check-state {
-        color: var(--danger);
+        font-size: 16px;
+        line-height: 1.25;
+        color: var(--status-error-fg, #861111);
+        flex-shrink: 0;
     }
     .barcode-validation-check-label {
         color: var(--text);
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 600;
     }
     .barcode-validation-check-detail {
         margin-top: 2px;
         color: var(--text-secondary);
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.4;
     }
     .barcode-validation-check-state {
-        padding-top: 1px;
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 2px;
+        font-size: 11px;
+        font-weight: 600;
         white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .barcode-validation-check.is-valid .barcode-validation-check-state {
+        background: var(--status-success-bg, #d5f6c0);
+        border: 1px solid var(--status-success-border, #9bd67b);
+        color: var(--status-success-fg, #134d13);
+    }
+    .barcode-validation-check.is-invalid .barcode-validation-check-state {
+        background: var(--status-error-bg, #f6caca);
+        border: 1px solid var(--status-error-border, #e09f9f);
+        color: var(--status-error-fg, #861111);
     }
     .barcode-validation-error {
         display: flex;
         align-items: flex-start;
-        gap: 9px;
-        padding: 14px;
-        border: 1px solid #fecaca;
-        border-left: 4px solid var(--danger);
-        background: #fff5f5;
-        color: var(--danger);
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--status-error-border, #e09f9f);
+        border-radius: 2px;
+        background: var(--status-error-bg, #f6caca);
+        color: var(--status-error-fg, #861111);
         font-size: 12px;
         line-height: 1.5;
+    }
+    .modal-header .btn-icon {
+        min-width: 32px;
+        min-height: 32px;
+    }
+    @media (max-width: 560px) {
+        .barcode-validation-meta {
+            grid-template-columns: 1fr;
+        }
+        .barcode-validation-code {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .barcode-copy-btn {
+            min-height: 40px;
+        }
+        .modal-header .btn-icon {
+            min-width: 40px;
+            min-height: 40px;
+        }
     }
     .barcode-validation-error > i {
         padding-top: 1px;
@@ -268,7 +422,7 @@
 </div>
 
 {{-- Filters --}}
-<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+<div class="card" style="border-top:0;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;" data-filter-panel data-filter-reload="reloadTable">
     <div style="width:130px;">
         <label class="form-label">Plant</label>
         <select id="filterPlant" class="form-control">
@@ -399,48 +553,86 @@
             <strong>Add Barcode</strong>
             <button class="btn-icon" type="button" onclick="closeModal('addBarcodeModal')">&times;</button>
         </div>
-        <form id="addBarcodeForm">
+        <form id="addBarcodeForm" novalidate>
             <div class="modal-body">
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
                     <div class="form-group">
                         <label class="form-label" for="addMaterial">Material</label>
-                        <select id="addMaterial" name="material_code" class="form-control" required>
+                        <select id="addMaterial" name="material_code" class="form-control" required aria-describedby="add_material_code-error">
                             <option value="">Pilih Material</option>
                             @foreach($materials as $material)
                                 <option value="{{ $material->material_code }}">{{ $material->material_code }} - {{ $material->material_name }}</option>
                             @endforeach
                         </select>
+                        <div id="add_material_code-error" class="field-error-text" role="alert"></div>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="addShape">Shape</label>
                         <select id="addShape" name="shape_code" class="form-control" required onchange="syncAddDimensions()">
-                            <option value="RF">FLAT (RF)</option>
-                            <option value="RR">ROUND (RR)</option>
-                            <option value="RH">HOLLOW (RH)</option>
+                            <option value="RF">flat (RF)</option>
+                            <option value="RR">round (RR)</option>
+                            <option value="RH">hollow (RH)</option>
                         </select>
                     </div>
-                    <div class="form-group js-add-flat"><label class="form-label">Thickness</label><input name="thickness" type="number" min="1" class="form-control"></div>
-                    <div class="form-group js-add-flat"><label class="form-label">Width</label><input name="width" type="number" min="1" class="form-control"></div>
-                    <div class="form-group js-add-round" style="display:none;"><label class="form-label">Diameter</label><input name="diameter" type="number" min="1" class="form-control"></div>
-                    <div class="form-group"><label class="form-label">Length</label><input name="length" type="number" min="1" class="form-control" required></div>
-                    <div class="form-group"><label class="form-label">Lot Number</label><input name="lot_number" type="text" maxlength="255" class="form-control" required></div>
-                    <div class="form-group"><label class="form-label">Jumlah Label</label><input name="print_count" type="number" min="1" value="1" class="form-control" required><small style="color:var(--text-muted);">Qty QR selalu 1.</small></div>
+                    <div class="form-group js-add-flat">
+                        <label class="form-label" for="addThickness">Thickness</label>
+                        <input id="addThickness" name="thickness" type="number" min="1" max="999" class="form-control" aria-describedby="add_thickness-error">
+                        <div id="add_thickness-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group js-add-flat">
+                        <label class="form-label" for="addWidth">Width</label>
+                        <input id="addWidth" name="width" type="number" min="1" max="9999" class="form-control" aria-describedby="add_width-error">
+                        <div id="add_width-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group js-add-hollow" style="display:none;">
+                        <label class="form-label" for="addDOuter">D. Outer (OD)</label>
+                        <input id="addDOuter" name="d_outer" type="number" min="1" max="999" class="form-control" disabled aria-describedby="add_d_outer-error">
+                        <div id="add_d_outer-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group js-add-hollow" style="display:none;">
+                        <label class="form-label" for="addDInner">D. Inner (ID)</label>
+                        <input id="addDInner" name="d_inner" type="number" min="1" max="9999" class="form-control" disabled aria-describedby="add_d_inner-error">
+                        <div id="add_d_inner-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group js-add-round" style="display:none;">
+                        <label class="form-label" for="addDiameter">Diameter</label>
+                        <input id="addDiameter" name="diameter" type="number" min="1" max="999" class="form-control" disabled aria-describedby="add_diameter-error">
+                        <div id="add_diameter-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="addLength">Length</label>
+                        <input id="addLength" name="length" type="number" min="1" class="form-control" required aria-describedby="add_length-error">
+                        <div id="add_length-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="addLotNumber">Lot Number</label>
+                        <input id="addLotNumber" name="lot_number" type="text" maxlength="255" class="form-control" required aria-describedby="add_lot_number-error">
+                        <div id="add_lot_number-error" class="field-error-text" role="alert"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="addPrintCount">Jumlah Label</label>
+                        <input id="addPrintCount" name="print_count" type="number" min="1" value="1" class="form-control" required aria-describedby="add_print_count-error">
+                        <div id="add_print_count-error" class="field-error-text" role="alert"></div>
+                        <small style="color:var(--text-muted);">Qty QR selalu 1.</small>
+                    </div>
                     <div class="form-group">
                         <label class="form-label" for="addPlant">Plant</label>
-                        <select id="addPlant" name="plant_id" class="form-control" required onchange="syncAddLocations()">
+                        <select id="addPlant" name="plant_id" class="form-control" required onchange="syncAddLocations()" aria-describedby="add_plant_id-error">
                             <option value="">Pilih Plant</option>
                             @foreach($plants as $plant)<option value="{{ $plant->id }}">{{ $plant->name }}</option>@endforeach
                         </select>
+                        <div id="add_plant_id-error" class="field-error-text" role="alert"></div>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="addLocation">Location</label>
                         <select id="addLocation" name="location_id" class="form-control" required
-                            data-searchable-location data-search-title="Pilih Location">
+                            data-searchable-location data-search-title="Pilih Location" aria-describedby="add_location_id-error">
                             <option value="">Pilih Plant terlebih dahulu</option>
                         </select>
+                        <div id="add_location_id-error" class="field-error-text" role="alert"></div>
                     </div>
                 </div>
-                <div id="addBarcodeError" style="display:none;color:var(--danger);font-size:12px;margin-top:8px;"></div>
+                <div id="addBarcodeError" style="display:none;color:var(--danger);font-size:12px;margin-top:8px;" role="alert"></div>
             </div>
             <div class="modal-footer">
                 <button class="btn" type="button" onclick="closeModal('addBarcodeModal')">Batal</button>
@@ -453,11 +645,11 @@
 
 {{-- ─── MODAL: Cek Validitas ─── --}}
 <div class="modal-overlay" id="validateModal">
-    <div class="modal-content barcode-validation-modal" role="dialog" aria-modal="true" aria-labelledby="validateModalTitle">
+    <div class="modal-content barcode-validation-modal" role="dialog" aria-modal="true" aria-labelledby="validateModalTitle" tabindex="-1">
         <div class="modal-header">
             <strong id="validateModalTitle">Cek Validitas Barcode</strong>
-            <button class="btn-icon" type="button" onclick="closeModal('validateModal')">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button class="btn-icon" type="button" aria-label="Tutup dialog" onclick="closeModal('validateModal')">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
@@ -478,22 +670,24 @@
 
 {{-- ─── MODAL: Generate ─── --}}
 <div class="modal-overlay" id="generateModal">
-    <div class="modal-content" style="max-width:420px;">
+    <div class="modal-content" style="max-width:460px;" role="dialog" aria-modal="true" aria-labelledby="generateModalTitle" tabindex="-1">
         <div class="modal-header">
-            <strong>Generate Barcode</strong>
-            <button class="btn-icon" type="button" onclick="closeModal('generateModal')">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <strong id="generateModalTitle">Generate Barcode</strong>
+            <button class="btn-icon" type="button" aria-label="Tutup dialog" onclick="closeModal('generateModal')">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
         <div class="modal-body">
-            <div id="generateModalInfo" style="background:#f4f8ff;border:1px solid #c3d6f7;padding:10px;margin-bottom:12px;font-size:12px;"></div>
+            <div id="generateModalInfo"></div>
             <div class="form-group">
-                <label class="form-label" for="inputQty">Qty (pcs)</label>
-                <input type="number" id="inputQty" class="form-control" value="1" readonly style="background: var(--bg-secondary); cursor: not-allowed; font-weight: 700; color: var(--primary);">
+                <label class="form-label" for="inputPrintCount">Jumlah Label Dicetak (pcs)</label>
+                <input type="number" id="inputPrintCount" class="form-control" min="1" step="1" value="1" required aria-describedby="inputPrintCount-error" style="font-weight: 700; color: var(--primary);">
+                <div id="inputPrintCount-error" class="field-error-text" role="alert"></div>
+                <small style="display:block;margin-top:4px;color:var(--text-secondary);">Hanya mengubah jumlah lembar label yang dicetak. Qty di dalam QR tetap 1.</small>
             </div>
-            <div id="generateModalError" style="display:none;color:var(--danger);font-size:12px;margin-top:6px;"></div>
+            <div id="generateModalError" style="display:none;color:var(--danger);font-size:12px;margin-top:6px;" role="alert"></div>
         </div>
         <div class="modal-footer">
             <button class="btn" type="button" onclick="closeModal('generateModal')">Batal</button>
@@ -506,11 +700,11 @@
 
 {{-- ─── MODAL: Hasil Generate ─── --}}
 <div class="modal-overlay" id="resultModal">
-    <div class="modal-content" style="max-width:480px;">
+    <div class="modal-content" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle" tabindex="-1">
         <div class="modal-header">
-            <strong>Barcode Berhasil Di-Generate</strong>
-            <button class="btn-icon" type="button" onclick="closeModal('resultModal')">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <strong id="resultModalTitle">Barcode Berhasil Di-Generate</strong>
+            <button class="btn-icon" type="button" aria-label="Tutup dialog" onclick="closeModal('resultModal')">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
@@ -631,12 +825,142 @@ function resetFilters() {
     _srchFilterReset('location');
     _srchFilterReset('requester');
     _srchFilterReset('material');
+    window.StoClearableFilters?.syncAll();
     reloadTable();
+}
+
+const addBarcodeFieldTargets = {
+    material_code: () => document.getElementById('addMaterial'),
+    thickness: () => document.getElementById('addThickness'),
+    width: () => document.getElementById('addWidth'),
+    d_outer: () => document.getElementById('addDOuter'),
+    d_inner: () => document.getElementById('addDInner'),
+    diameter: () => document.getElementById('addDiameter'),
+    length: () => document.getElementById('addLength'),
+    lot_number: () => document.getElementById('addLotNumber'),
+    print_count: () => document.getElementById('addPrintCount'),
+    plant_id: () => document.getElementById('addPlant'),
+    location_id: () => {
+        const select = document.getElementById('addLocation');
+        const next = select?.nextElementSibling;
+        return next && next.classList.contains('sto-location-select-trigger') ? next : select;
+    },
+};
+
+function setAddFieldError(field, message) {
+    const errorEl = document.getElementById(`add_${field}-error`);
+    const target = addBarcodeFieldTargets[field]?.();
+    if (errorEl) {
+        errorEl.textContent = message;
+        errorEl.classList.add('is-visible');
+    }
+    if (target) {
+        target.classList.add('is-invalid');
+        target.setAttribute('aria-invalid', 'true');
+    }
+    return target;
+}
+
+function clearAddFieldError(field) {
+    const errorEl = document.getElementById(`add_${field}-error`);
+    const target = addBarcodeFieldTargets[field]?.();
+    if (errorEl) {
+        errorEl.textContent = '';
+        errorEl.classList.remove('is-visible');
+    }
+    if (target) {
+        target.classList.remove('is-invalid');
+        target.removeAttribute('aria-invalid');
+    }
+}
+
+function clearAllAddFieldErrors() {
+    Object.keys(addBarcodeFieldTargets).forEach(clearAddFieldError);
+}
+
+function validateAddBarcodeClient() {
+    clearAllAddFieldErrors();
+    const invalidTargets = [];
+    const shapeCode = document.getElementById('addShape')?.value || 'RF';
+
+    if (!document.getElementById('addMaterial')?.value) {
+        invalidTargets.push(setAddFieldError('material_code', 'Nama Material wajib dipilih.'));
+    }
+
+    if (shapeCode === 'RF') {
+        const t = Number(document.getElementById('addThickness')?.value);
+        const w = Number(document.getElementById('addWidth')?.value);
+        if (!document.getElementById('addThickness')?.value || !Number.isInteger(t) || t < 1 || t > 999) {
+            invalidTargets.push(setAddFieldError('thickness', 'Thickness wajib diisi antara 1 hingga 999 untuk jenis flat.'));
+        }
+        if (!document.getElementById('addWidth')?.value || !Number.isInteger(w) || w < 1 || w > 9999) {
+            invalidTargets.push(setAddFieldError('width', 'Width wajib diisi antara 1 hingga 9999 untuk jenis flat.'));
+        }
+    } else if (shapeCode === 'RH') {
+        const outerRaw = document.getElementById('addDOuter')?.value;
+        const innerRaw = document.getElementById('addDInner')?.value;
+        const dOuter = Number(outerRaw);
+        const dInner = Number(innerRaw);
+        const outerValid = Boolean(outerRaw) && Number.isInteger(dOuter) && dOuter >= 1 && dOuter <= 999;
+        const innerValid = Boolean(innerRaw) && Number.isInteger(dInner) && dInner >= 1 && dInner <= 9999;
+        if (!outerValid) {
+            invalidTargets.push(setAddFieldError('d_outer', 'D. Outer (OD) wajib diisi antara 1 hingga 999 untuk jenis hollow.'));
+        }
+        if (!innerValid) {
+            invalidTargets.push(setAddFieldError('d_inner', 'D. Inner (ID) wajib diisi antara 1 hingga 9999 untuk jenis hollow.'));
+        }
+        if (outerValid && innerValid && dInner >= dOuter) {
+            invalidTargets.push(setAddFieldError('d_inner', 'D. Inner (ID) harus lebih kecil dari D. Outer (OD).'));
+        }
+    } else if (shapeCode === 'RR') {
+        const d = Number(document.getElementById('addDiameter')?.value);
+        if (!document.getElementById('addDiameter')?.value || !Number.isInteger(d) || d < 1 || d > 999) {
+            invalidTargets.push(setAddFieldError('diameter', 'Diameter wajib diisi antara 1 hingga 999 untuk jenis round.'));
+        }
+    }
+
+    const lenEl = document.getElementById('addLength');
+    const lenVal = Number(lenEl?.value);
+    if (!lenEl?.value || !Number.isInteger(lenVal) || lenVal < 1 || lenVal > 9999) {
+        invalidTargets.push(setAddFieldError('length', 'Length wajib diisi antara 1 hingga 9999.'));
+    }
+
+    const lotEl = document.getElementById('addLotNumber');
+    if (!String(lotEl?.value || '').trim()) {
+        invalidTargets.push(setAddFieldError('lot_number', 'Lot Number wajib diisi.'));
+    }
+
+    const printEl = document.getElementById('addPrintCount');
+    const printVal = Number(printEl?.value);
+    if (!printEl?.value || !Number.isInteger(printVal) || printVal < 1) {
+        invalidTargets.push(setAddFieldError('print_count', 'Jumlah Label minimal 1.'));
+    }
+
+    if (!document.getElementById('addPlant')?.value) {
+        invalidTargets.push(setAddFieldError('plant_id', 'Plant wajib dipilih.'));
+    }
+
+    if (!document.getElementById('addLocation')?.value) {
+        invalidTargets.push(setAddFieldError('location_id', document.getElementById('addPlant')?.value ? 'Location wajib dipilih.' : 'Pilih Plant lalu pilih Location.'));
+    }
+
+    const firstInvalid = invalidTargets.find(Boolean);
+    if (firstInvalid) {
+        const errorBox = document.getElementById('addBarcodeError');
+        errorBox.textContent = `Mohon lengkapi ${invalidTargets.length} kolom wajib yang ditandai merah.`;
+        errorBox.style.display = 'block';
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstInvalid.focus({ preventScroll: true });
+        return false;
+    }
+
+    return true;
 }
 
 function openAddBarcodeModal() {
     const form = document.getElementById('addBarcodeForm');
     form.reset();
+    clearAllAddFieldErrors();
     document.getElementById('addBarcodeError').style.display = 'none';
     syncAddDimensions();
     syncAddLocations();
@@ -644,10 +968,41 @@ function openAddBarcodeModal() {
 }
 
 function syncAddDimensions() {
-    const isRound = document.getElementById('addShape')?.value === 'RR';
-    document.querySelectorAll('.js-add-flat').forEach(el => el.style.display = isRound ? 'none' : 'block');
-    document.querySelectorAll('.js-add-round').forEach(el => el.style.display = isRound ? 'block' : 'none');
+    const shapeCode = document.getElementById('addShape')?.value || 'RF';
+    const groups = {
+        RF: { selector: '.js-add-flat', inputs: { addThickness: 'thickness', addWidth: 'width' } },
+        RH: { selector: '.js-add-hollow', inputs: { addDOuter: 'd_outer', addDInner: 'd_inner' } },
+        RR: { selector: '.js-add-round', inputs: { addDiameter: 'diameter' } },
+    };
+
+    Object.entries(groups).forEach(([code, cfg]) => {
+        const active = code === shapeCode;
+        document.querySelectorAll(cfg.selector).forEach(el => {
+            el.style.display = active ? 'block' : 'none';
+        });
+        Object.entries(cfg.inputs).forEach(([inputId, field]) => {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.disabled = !active;
+            if (!active) {
+                input.value = '';
+                clearAddFieldError(field);
+            }
+        });
+    });
 }
+
+['addMaterial', 'addPlant', 'addLocation'].forEach(id => {
+    const fieldMap = { addMaterial: 'material_code', addPlant: 'plant_id', addLocation: 'location_id' };
+    document.getElementById(id)?.addEventListener('change', () => clearAddFieldError(fieldMap[id]));
+});
+['addThickness', 'addWidth', 'addDOuter', 'addDInner', 'addDiameter', 'addLength', 'addLotNumber', 'addPrintCount'].forEach(id => {
+    const fieldMap = {
+        addThickness: 'thickness', addWidth: 'width', addDOuter: 'd_outer', addDInner: 'd_inner',
+        addDiameter: 'diameter', addLength: 'length', addLotNumber: 'lot_number', addPrintCount: 'print_count',
+    };
+    document.getElementById(id)?.addEventListener('input', () => clearAddFieldError(fieldMap[id]));
+});
 
 let addLocationRequest = null;
 
@@ -655,6 +1010,7 @@ async function syncAddLocations() {
     const plantId = document.getElementById('addPlant')?.value || '';
     const select = document.getElementById('addLocation');
     if (!select) return;
+    clearAddFieldError('location_id');
 
     addLocationRequest?.abort();
     select.replaceChildren(new Option(
@@ -705,8 +1061,13 @@ document.getElementById('addBarcodeForm')?.addEventListener('submit', async func
     event.preventDefault();
     const button = document.getElementById('btnSaveBarcode');
     const errorBox = document.getElementById('addBarcodeError');
-    button.disabled = true;
     errorBox.style.display = 'none';
+
+    if (!validateAddBarcodeClient()) {
+        return;
+    }
+
+    button.disabled = true;
 
     try {
         const response = await fetch(ROUTES.store, {
@@ -720,7 +1081,19 @@ document.getElementById('addBarcodeForm')?.addEventListener('submit', async func
         showToast(payload.message, 'success');
         reloadTable();
     } catch (error) {
-        errorBox.textContent = error.message || Object.values(error.errors || {})[0]?.[0] || 'Gagal menambahkan barcode.';
+        const fieldErrors = error?.errors || {};
+        const invalidTargets = [];
+        Object.entries(fieldErrors).forEach(([field, messages]) => {
+            if (messages?.[0] && addBarcodeFieldTargets[field]) {
+                invalidTargets.push(setAddFieldError(field, messages[0]));
+            }
+        });
+        const firstTarget = invalidTargets.find(Boolean);
+        if (firstTarget) {
+            firstTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstTarget.focus({ preventScroll: true });
+        }
+        errorBox.textContent = error.message || Object.values(fieldErrors)[0]?.[0] || 'Gagal menambahkan barcode.';
         errorBox.style.display = 'block';
     } finally {
         button.disabled = false;
@@ -788,6 +1161,7 @@ function srchFilterSelect(type, value, label) {
     const trigger = document.getElementById(cfg.triggerId);
     trigger.textContent = label;
     trigger.classList.toggle('has-value', value !== '');
+    window.StoClearableFilters?.syncAll();
     closeSrchFilterModal(type);
 }
 
@@ -805,6 +1179,7 @@ function _srchFilterReset(type) {
     const trigger = document.getElementById(cfg.triggerId);
     trigger.textContent = cfg.placeholder;
     trigger.classList.remove('has-value');
+    window.StoClearableFilters?.syncAll();
 }
 
 ['location', 'requester', 'material'].forEach(type => {
@@ -930,11 +1305,86 @@ function bulkGenerate() {
 }
 
 // ─── Modal helpers ───
-function openModal(id) {
-    document.getElementById(id).classList.add('active');
+const modalTriggerMap = new Map();
+
+function getFocusableInModal(overlay) {
+    return Array.from(overlay.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(el => el.offsetParent !== null);
 }
+
+function openModal(id) {
+    const overlay = document.getElementById(id);
+    if (!overlay) return;
+    if (document.activeElement instanceof HTMLElement) {
+        modalTriggerMap.set(id, document.activeElement);
+    }
+    overlay.classList.add('active');
+    const dialog = overlay.querySelector('.modal-content') || overlay;
+    requestAnimationFrame(() => {
+        const focusables = getFocusableInModal(overlay);
+        (focusables[0] || dialog).focus();
+    });
+}
+
 function closeModal(id) {
-    document.getElementById(id).classList.remove('active');
+    const overlay = document.getElementById(id);
+    if (!overlay) return;
+    overlay.classList.remove('active');
+    const trigger = modalTriggerMap.get(id);
+    modalTriggerMap.delete(id);
+    if (trigger && trigger.isConnected) {
+        trigger.focus();
+    }
+}
+
+document.addEventListener('keydown', (event) => {
+    const activeModals = Array.from(document.querySelectorAll('.modal-overlay.active'));
+    if (!activeModals.length) return;
+    const topModal = activeModals[activeModals.length - 1];
+
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal(topModal.id);
+        return;
+    }
+
+    if (event.key === 'Tab') {
+        const focusables = getFocusableInModal(topModal);
+        if (!focusables.length) {
+            event.preventDefault();
+            return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !topModal.contains(document.activeElement))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !topModal.contains(document.activeElement))) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+});
+
+document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+    overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) {
+            closeModal(overlay.id);
+        }
+    });
+});
+
+function copyBarcodeValue(btn, text) {
+    if (!text) return;
+    const done = () => {
+        const original = btn.textContent;
+        btn.textContent = 'Tersalin';
+        setTimeout(() => { btn.textContent = original; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {});
+    }
 }
 
 // ─── Cek Validitas ───
@@ -1044,10 +1494,10 @@ function renderValidateResult(data) {
 
     const metadataHtml = metadata.map(([label, value, isMono]) => `
         <div class="barcode-validation-meta-item">
-            <span class="barcode-validation-meta-label">${escapeValidationHtml(label)}</span>
-            <span class="barcode-validation-meta-value${isMono ? ' is-mono' : ''}">
+            <dt class="barcode-validation-meta-label">${escapeValidationHtml(label)}</dt>
+            <dd class="barcode-validation-meta-value${isMono ? ' is-mono' : ''}">
                 ${escapeValidationHtml(value)}
-            </span>
+            </dd>
         </div>
     `).join('');
 
@@ -1055,60 +1505,121 @@ function renderValidateResult(data) {
         ? checks.map(check => {
             const checkValid = Boolean(check.ok);
             const checkClass = checkValid ? 'is-valid' : 'is-invalid';
-            const checkIcon = checkValid ? 'bx-check-circle' : 'bx-x-circle';
 
             return `
-                <div class="barcode-validation-check ${checkClass}">
-                    <i class="bx ${checkIcon} barcode-validation-check-icon" aria-hidden="true"></i>
-                    <div>
-                        <div class="barcode-validation-check-label">${escapeValidationHtml(check.label || 'Pemeriksaan')}</div>
-                        <div class="barcode-validation-check-detail">${escapeValidationHtml(check.detail || '-')}</div>
+                <li class="barcode-validation-check ${checkClass}">
+                    <div class="barcode-validation-check-main">
+                        ${checkValid ? '' : '<i class="bx bx-x-circle barcode-validation-check-icon" aria-hidden="true"></i>'}
+                        <div>
+                            <div class="barcode-validation-check-label">${escapeValidationHtml(check.label || 'Pemeriksaan')}</div>
+                            <div class="barcode-validation-check-detail">${escapeValidationHtml(check.detail || '-')}</div>
+                        </div>
                     </div>
-                    <span class="barcode-validation-check-state">${checkValid ? 'VALID' : 'TIDAK VALID'}</span>
-                </div>
+                    <span class="barcode-validation-check-state">${checkValid ? 'Valid' : 'Tidak Valid'}</span>
+                </li>
             `;
         }).join('')
         : `
-            <div class="barcode-validation-check is-invalid">
-                <i class="bx bx-error-circle barcode-validation-check-icon" aria-hidden="true"></i>
-                <div>
-                    <div class="barcode-validation-check-label">Detail pemeriksaan tidak tersedia</div>
-                    <div class="barcode-validation-check-detail">Backend tidak mengembalikan daftar pemeriksaan.</div>
+            <li class="barcode-validation-check is-invalid">
+                <div class="barcode-validation-check-main">
+                    <i class="bx bx-error-circle barcode-validation-check-icon" aria-hidden="true"></i>
+                    <div>
+                        <div class="barcode-validation-check-label">Detail pemeriksaan tidak tersedia</div>
+                        <div class="barcode-validation-check-detail">Backend tidak mengembalikan daftar pemeriksaan.</div>
+                    </div>
                 </div>
-                <span class="barcode-validation-check-state">TIDAK TERSEDIA</span>
-            </div>
+                <span class="barcode-validation-check-state">Tidak Tersedia</span>
+            </li>
         `;
 
     const html = `
         <section class="barcode-validation-summary ${summaryClass}" aria-live="polite">
-            <i class="bx ${summaryIcon} barcode-validation-summary-icon" aria-hidden="true"></i>
-            <div>
-                <div class="barcode-validation-status">${statusText}</div>
-                <div class="barcode-validation-summary-text">${escapeValidationHtml(summaryText)}</div>
+            <div class="barcode-validation-summary-main">
+                <i class="bx ${summaryIcon} barcode-validation-summary-icon" aria-hidden="true"></i>
+                <div>
+                    <div class="barcode-validation-status">${statusText}</div>
+                    <div class="barcode-validation-summary-text">${escapeValidationHtml(summaryText)}</div>
+                </div>
             </div>
         </section>
 
         <div class="barcode-validation-code">
-            <span>Barcode Material</span>
-            <strong>${escapeValidationHtml(barcodeMaterial)}</strong>
+            <div class="barcode-validation-code-main">
+                <span>Barcode Material</span>
+                <strong>${escapeValidationHtml(barcodeMaterial)}</strong>
+            </div>
+            <button type="button" class="barcode-copy-btn" aria-label="Salin barcode material" data-copy-text="${escapeValidationHtml(barcodeMaterial)}" onclick="copyBarcodeValue(this, this.dataset.copyText)">Salin</button>
         </div>
 
         <h3 class="barcode-validation-section-title">Informasi Barcode</h3>
-        <div class="barcode-validation-meta">${metadataHtml}</div>
+        <dl class="barcode-validation-meta">${metadataHtml}</dl>
 
-        <h3 class="barcode-validation-section-title">Checklist Validasi</h3>
-        <div class="barcode-validation-checks">${checksHtml}</div>
+        <h3 class="barcode-validation-section-title">Hasil Pemeriksaan</h3>
+        <ul class="barcode-validation-checks">${checksHtml}</ul>
     `;
 
     document.getElementById('validateModalBody').innerHTML = html;
 }
 
+function buildLabelPreviewHtml(payload, fallbackLot = '', fallbackSize = '') {
+    const r = payload.request_data || {};
+    const company = payload.company_name || 'PT ADASI';
+    const barcodeCode = payload.barcode_material || '-';
+    const lotText = r.lot_number || fallbackLot || '-';
+    const detail = payload.label_detail
+        || `${r.material_name || ''} ${r.shape_name || ''} ${r.size || fallbackSize || ''}`.replace(/\s+/g, ' ').trim();
+    const qrImg = payload.preview_qr_data_uri
+        ? `<img class="gb-label-preview-qr" src="${escapeValidationHtml(payload.preview_qr_data_uri)}" width="72" height="72" alt="Preview QR Barcode">`
+        : '';
+
+    return `
+        <div class="gb-label-preview">
+            <div class="gb-label-preview-head">
+                <span>${escapeValidationHtml(company)}</span>
+                <span class="gb-qr-qty-note">Isi QR Qty: 1 pcs</span>
+            </div>
+            <div class="gb-label-preview-body">
+                ${qrImg}
+                <div class="gb-label-preview-meta">
+                    <div class="gb-label-preview-code mono">${escapeValidationHtml(barcodeCode)}</div>
+                    <div class="gb-label-preview-lot mono">${escapeValidationHtml(lotText)}</div>
+                    <div class="gb-label-preview-detail">${escapeValidationHtml(detail)}</div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function setGeneratePrintCountError(msg) {
+    const input = document.getElementById('inputPrintCount');
+    const errEl = document.getElementById('inputPrintCount-error');
+    if (msg) {
+        input?.classList.add('is-invalid');
+        input?.setAttribute('aria-invalid', 'true');
+        if (errEl) {
+            errEl.textContent = msg;
+            errEl.classList.add('is-visible');
+        }
+    } else {
+        input?.classList.remove('is-invalid');
+        input?.removeAttribute('aria-invalid');
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.remove('is-visible');
+        }
+    }
+}
+
+document.getElementById('inputPrintCount')?.addEventListener('input', () => setGeneratePrintCountError(''));
+
 // ─── Generate ───
 function openGenerate(requestId, materialCode, lotNumber, size) {
     currentRequestId = requestId;
+    const printInput = document.getElementById('inputPrintCount');
     document.getElementById('generateModalInfo').innerHTML =
-        `<div style="display:flex; justify-content:center; padding:5px 0;"><div class="loading-equalizer"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div></div>`;
-    document.getElementById('inputQty').value = 1;
+        `<div style="display:flex; justify-content:center; padding:10px 0;"><div class="loading-equalizer"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div></div>`;
+    if (printInput) printInput.value = 1;
+    setGeneratePrintCountError('');
     document.getElementById('generateModalError').style.display = 'none';
     document.getElementById('btnConfirmGenerate').disabled = true;
     openModal('generateModal');
@@ -1121,22 +1632,14 @@ function openGenerate(requestId, materialCode, lotNumber, size) {
         .then(data => {
             if (data.success) {
                 const r = data.request_data || {};
-                const detail = `${r.material_name || ''} ${r.shape_name || ''} ${r.size || ''}`.replace(/\s+/g, ' ').trim().toUpperCase();
-
-                document.getElementById('generateModalInfo').innerHTML = `
-                    <div style="font-size:15px; font-weight:bold; font-family:monospace; color:var(--primary); margin-bottom:4px; text-align:center; letter-spacing:0.5px;">
-                        ${data.barcode_material}
-                    </div>
-                    <div style="font-size:13px; color:var(--text-secondary); font-family:monospace; text-align:center; font-weight:bold; margin-bottom:2px;">
-                        ${lotNumber}
-                    </div>
-                    <div style="font-size:11px; color:var(--text-muted); font-family:monospace; text-align:center;">
-                        ${detail}
-                    </div>
-                `;
+                if (printInput && r.print_count) {
+                    printInput.value = r.print_count;
+                }
+                document.getElementById('generateModalInfo').innerHTML = buildLabelPreviewHtml(data, lotNumber, size);
                 document.getElementById('btnConfirmGenerate').disabled = false;
             } else {
-                document.getElementById('generateModalInfo').innerHTML = `<div style="color:var(--danger); font-size:12px; text-align:center;">${data.errors.join(', ')}</div>`;
+                const errText = (data.errors || []).map(escapeValidationHtml).join(', ') || 'Validasi gagal.';
+                document.getElementById('generateModalInfo').innerHTML = `<div style="color:var(--danger); font-size:12px; text-align:center;">${errText}</div>`;
             }
         })
         .catch(() => {
@@ -1145,15 +1648,26 @@ function openGenerate(requestId, materialCode, lotNumber, size) {
 }
 
 function confirmGenerate() {
-    const qty = 1;
+    const inputEl = document.getElementById('inputPrintCount');
+    const rawValue = String(inputEl?.value ?? '').trim();
+    const printCount = Number(rawValue);
 
-    confirmAction(`Generate barcode dan set status ke Approved?`, function () {
+    setGeneratePrintCountError('');
+    document.getElementById('generateModalError').style.display = 'none';
+
+    if (!rawValue || !Number.isInteger(printCount) || printCount < 1) {
+        setGeneratePrintCountError('Jumlah label dicetak minimal 1.');
+        inputEl?.focus();
+        return;
+    }
+
+    confirmAction(`Generate barcode dan set status ke Approved (${printCount} label)?`, function () {
         document.getElementById('btnConfirmGenerate').disabled = true;
 
         fetch(ROUTES.generate(currentRequestId), {
             method:  'POST',
             headers: { 'X-CSRF-TOKEN': CSRF, 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body:    JSON.stringify({ qty: 1 }),
+            body:    JSON.stringify({ print_count: printCount }),
         })
             .then(r => r.json())
             .then(data => {
@@ -1162,7 +1676,13 @@ function confirmGenerate() {
                     closeModal('generateModal');
                     showGenerateResult(data);
                 } else {
-                    showModalError('generateModalError', data.message || 'Generate gagal.');
+                    const msg = data.errors?.print_count?.[0] || data.message || 'Generate gagal.';
+                    if (data.errors?.print_count?.[0]) {
+                        setGeneratePrintCountError(msg);
+                        inputEl?.focus();
+                    } else {
+                        showModalError('generateModalError', msg);
+                    }
                 }
             })
             .catch(() => {
@@ -1173,12 +1693,18 @@ function confirmGenerate() {
 }
 
 function showGenerateResult(data) {
+    const labelCount = Number(data.print_count || 1);
     document.getElementById('resultModalBody').innerHTML = `
-        <p style="margin-bottom:10px;color:var(--success);font-weight:600;">Barcode berhasil dibuat!</p>
-        <div style="background:#1a1a2e;color:#4ade80;font-family:monospace;padding:10px 14px;font-size:13px;margin-bottom:10px;border-radius:2px;">
-            ${data.full_barcode}
+        <p style="margin-bottom:10px;color:var(--success);font-weight:600;">Barcode berhasil dibuat! (Jumlah Label: ${escapeValidationHtml(labelCount)} lembar)</p>
+        ${buildLabelPreviewHtml(data)}
+        <div class="barcode-validation-code">
+            <div class="barcode-validation-code-main">
+                <span>Payload QR</span>
+                <strong>${escapeValidationHtml(data.full_barcode)}</strong>
+            </div>
+            <button type="button" class="barcode-copy-btn" aria-label="Salin payload QR" data-copy-text="${escapeValidationHtml(data.full_barcode)}" onclick="copyBarcodeValue(this, this.dataset.copyText)">Salin</button>
         </div>
-        <p style="font-size:12px;color:var(--text-secondary);">Klik "Cetak Label PDF" untuk membuka label siap cetak di tab baru.</p>
+        <p style="font-size:12px;color:var(--text-secondary);">Klik "Cetak Label PDF" untuk membuka ${escapeValidationHtml(labelCount)} lembar label siap cetak di tab baru.</p>
     `;
     document.getElementById('btnPrintLabel').href = data.label_url;
     openModal('resultModal');

@@ -18,10 +18,12 @@ use App\Models\User;
 use App\Services\ActiveStoService;
 use App\Services\ActivityLogService;
 use App\Services\LocationService;
+use App\Support\StoCategory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class MasterController extends Controller
@@ -204,12 +206,13 @@ class MasterController extends Controller
         return $this->dataTable(
             MasterMaterial::query(),
             $request,
-            ['material_code', 'material_name'],
+            ['material_code', 'material_name', 'density_profile'],
             fn (MasterMaterial $material, int $no) => [
                 'no' => $no,
                 'id' => $material->id,
                 'material_code' => $material->material_code,
                 'material_name' => $material->material_name,
+                'density_profile' => $material->density_profile ?: 'Other',
                 'is_active' => $material->is_active,
             ]
         );
@@ -318,7 +321,8 @@ class MasterController extends Controller
         $data['pass'] = $data['password'];
         $data['password'] = Hash::make($data['password']);
         $data['is_active'] = $request->boolean('is_active', true);
-        $data['is_validator'] = $data['role'] === 'admin' || ($data['role'] === 'scanner' && $request->boolean('is_validator'));
+        $data['is_validator'] = $data['role'] === User::ROLE_ADMIN
+            || ($data['role'] === User::ROLE_SCANNER && $request->boolean('is_validator'));
 
         $user = User::create($data);
         $this->activityLog->record($request->user(), 'master.user.created', $user, newValues: $user->makeHidden(['password', 'pass', 'remember_token'])->toArray());
@@ -339,7 +343,8 @@ class MasterController extends Controller
         }
 
         $data['is_active'] = $request->boolean('is_active');
-        $data['is_validator'] = $data['role'] === 'admin' || ($data['role'] === 'scanner' && $request->boolean('is_validator'));
+        $data['is_validator'] = $data['role'] === User::ROLE_ADMIN
+            || ($data['role'] === User::ROLE_SCANNER && $request->boolean('is_validator'));
 
         $user = User::findOrFail($id);
         $oldValues = $user->makeHidden(['password', 'pass', 'remember_token'])->toArray();
@@ -369,6 +374,10 @@ class MasterController extends Controller
 
         if ($request->filled('plant_id')) {
             $query->where('plant_id', $request->plant_id);
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->input('category'));
         }
 
         if ($request->filled('warehouse')) {
@@ -404,6 +413,7 @@ class MasterController extends Controller
                 'warehouse' => $location->warehouse ?? '-',
                 'plant' => $location->plant?->name ?? '-',
                 'plant_id' => $location->plant_id,
+                'category' => $location->category ?? StoCategory::RAW_MATERIAL,
                 'pic' => $location->createdBy?->name ?? '-',
                 'created_at' => optional($location->created_at)->format('Y-m-d H:i'),
                 'is_active' => $location->is_active,
@@ -419,20 +429,27 @@ class MasterController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
             'warehouse' => ['nullable', 'string', 'max:100'],
             'plant_id' => ['required', 'integer', 'exists:plants,id'],
+            'category' => ['nullable', 'string', Rule::in(StoCategory::all())],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        // Check uniqueness per plant
-        if (Location::where('plant_id', $data['plant_id'])->where('name', $data['name'])->exists()) {
-            return response()->json(['success' => false, 'message' => 'Lokasi dengan nama tersebut sudah ada untuk plant ini.'], 422);
+        $category = StoCategory::normalize($data['category'] ?? null);
+
+        // Check uniqueness per plant and category
+        if (Location::where('plant_id', $data['plant_id'])
+            ->where('category', $category)
+            ->where('name', trim($data['name']))
+            ->exists()) {
+            return response()->json(['success' => false, 'message' => 'Lokasi dengan nama dan kategori tersebut sudah ada untuk plant ini.'], 422);
         }
 
-        $location = $this->locationService->create($request->user(), [
+        $this->locationService->create($request->user(), [
             'name' => $data['name'],
             'old_location_name' => $data['old_location_name'] ?? null,
             'description' => $data['description'] ?? null,
             'warehouse' => $data['warehouse'] ?? null,
             'plant_id' => $data['plant_id'],
+            'category' => $category,
             'is_active' => $request->boolean('is_active', true),
         ]);
 
@@ -449,30 +466,34 @@ class MasterController extends Controller
             'description' => ['nullable', 'string', 'max:255'],
             'warehouse' => ['nullable', 'string', 'max:100'],
             'plant_id' => ['required', 'integer', 'exists:plants,id'],
+            'category' => ['nullable', 'string', Rule::in(StoCategory::all())],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
-        // Check uniqueness per plant (excluding self)
+        $category = ! empty($data['category'])
+            ? StoCategory::normalize($data['category'])
+            : ($location->category ?? StoCategory::RAW_MATERIAL);
+
+        // Check uniqueness per plant and category (excluding self)
         if (
             Location::where('plant_id', $data['plant_id'])
-                ->where('name', $data['name'])
+                ->where('category', $category)
+                ->where('name', trim($data['name']))
                 ->where('id', '!=', $id)
                 ->exists()
         ) {
-            return response()->json(['success' => false, 'message' => 'Lokasi dengan nama tersebut sudah ada untuk plant ini.'], 422);
+            return response()->json(['success' => false, 'message' => 'Lokasi dengan nama dan kategori tersebut sudah ada untuk plant ini.'], 422);
         }
 
-        $oldValues = $location->toArray();
-        $location->update([
+        $this->locationService->update($request->user(), $location, [
             'name' => $data['name'],
             'old_location_name' => $data['old_location_name'] ?? null,
             'description' => $data['description'] ?? null,
             'warehouse' => $data['warehouse'] ?? null,
             'plant_id' => $data['plant_id'],
+            'category' => $category,
             'is_active' => $request->boolean('is_active'),
         ]);
-
-        $this->activityLog->record($request->user(), 'master.location.updated', $location, $oldValues, $location->fresh()->toArray());
 
         return $this->success('Lokasi berhasil diperbarui.');
     }
@@ -562,11 +583,22 @@ class MasterController extends Controller
                     ['data' => 'no', 'label' => 'No'],
                     ['data' => 'material_code', 'label' => 'Material Code'],
                     ['data' => 'material_name', 'label' => 'Material Name'],
+                    ['data' => 'density_profile', 'label' => 'Density Profile'],
                     ['data' => 'is_active', 'label' => 'Status', 'type' => 'status'],
                 ],
                 'fields' => [
                     ['name' => 'material_code', 'label' => 'Material Code', 'type' => 'text', 'required' => true],
                     ['name' => 'material_name', 'label' => 'Material Name', 'type' => 'text', 'required' => true],
+                    ['name' => 'density_profile', 'label' => 'Density Profile', 'type' => 'select', 'default' => 'Alloy Steel', 'options' => [
+                        ['value' => 'Alloy Steel', 'label' => 'Alloy Steel'],
+                        ['value' => 'Carbon Steel', 'label' => 'Carbon Steel'],
+                        ['value' => 'High Speed Tool Steel', 'label' => 'High Speed Tool Steel'],
+                        ['value' => 'Tool Steel', 'label' => 'Tool Steel'],
+                        ['value' => 'Honed Tube Steel', 'label' => 'Honed Tube Steel'],
+                        ['value' => 'Other', 'label' => 'Other'],
+                        ['value' => 'aluminium', 'label' => 'Aluminium'],
+                        ['value' => 'steel', 'label' => 'Steel'],
+                    ], 'required' => true],
                     ['name' => 'is_active', 'label' => 'Active', 'type' => 'checkbox'],
                 ],
             ],
@@ -603,8 +635,9 @@ class MasterController extends Controller
                         'label' => 'Role',
                         'type' => 'select',
                         'options' => [
-                            ['value' => 'admin', 'label' => 'Admin'],
-                            ['value' => 'scanner', 'label' => 'Scanner'],
+                            ['value' => User::ROLE_ADMIN, 'label' => 'Admin'],
+                            ['value' => User::ROLE_SCANNER, 'label' => 'Scanner'],
+                            ['value' => User::ROLE_SCANNER_FG, 'label' => 'Operator FG'],
                         ],
                     ],
                     ['name' => 'is_validator', 'label' => 'Validator', 'type' => 'switch'],
@@ -621,6 +654,7 @@ class MasterController extends Controller
                     ['data' => 'description', 'label' => 'Description'],
                     ['data' => 'warehouse', 'label' => 'Warehouse'],
                     ['data' => 'plant', 'label' => 'Plant', 'field' => 'plant_id'],
+                    ['data' => 'category', 'label' => 'Category', 'type' => 'category'],
                     ['data' => 'pic', 'label' => 'PIC'],
                     ['data' => 'created_at', 'label' => 'Created At'],
                     ['data' => 'is_active', 'label' => 'Status', 'type' => 'status'],
@@ -637,6 +671,17 @@ class MasterController extends Controller
                         'options' => Plant::orderBy('name')->get()->map(fn ($p) => ['value' => $p->id, 'label' => $p->name])->toArray(),
                         'required' => true,
                     ],
+                    [
+                        'name' => 'category',
+                        'label' => 'Category',
+                        'type' => 'select',
+                        'default' => StoCategory::RAW_MATERIAL,
+                        'options' => [
+                            ['value' => StoCategory::RAW_MATERIAL, 'label' => 'Raw Material'],
+                            ['value' => StoCategory::FINISHED_GOOD, 'label' => 'Finished Good'],
+                        ],
+                        'required' => true,
+                    ],
                     ['name' => 'is_active', 'label' => 'Active', 'type' => 'switch', 'default' => 1],
                 ],
                 'filters' => [
@@ -645,6 +690,15 @@ class MasterController extends Controller
                         'label' => 'Plant',
                         'type' => 'select',
                         'options' => Plant::orderBy('name')->get()->map(fn ($p) => ['value' => $p->id, 'label' => $p->name])->toArray(),
+                    ],
+                    [
+                        'name' => 'category',
+                        'label' => 'Category',
+                        'type' => 'select',
+                        'options' => [
+                            ['value' => StoCategory::RAW_MATERIAL, 'label' => 'Raw Material'],
+                            ['value' => StoCategory::FINISHED_GOOD, 'label' => 'Finished Good'],
+                        ],
                     ],
                     [
                         'name' => 'warehouse',

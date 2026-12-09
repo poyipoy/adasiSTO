@@ -6,6 +6,7 @@ use App\Models\Location;
 use App\Models\RackConfirmation;
 use App\Models\RackConfirmationHistory;
 use App\Models\User;
+use App\Support\StoCategory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,12 @@ class RackConfirmationService
 
     public function transition(User $actor, Location $location, string $action, ?string $note = null): RackConfirmation
     {
+        // Rack Confirmation is a Raw Material-only workflow; FG locations are not part of it.
+        $locationCategory = $location->category ?? StoCategory::RAW_MATERIAL;
+        if ($locationCategory !== StoCategory::RAW_MATERIAL) {
+            abort(404);
+        }
+
         $activeSto = $this->activeStoService->active();
 
         if (! $activeSto) {
@@ -28,7 +35,7 @@ class RackConfirmationService
 
         $this->authorize($actor, $action);
 
-        $confirmation = DB::transaction(function () use ($actor, $location, $activeSto, $action, $note) {
+        $confirmation = DB::transaction(function () use ($actor, $location, $activeSto, $action, $note, $locationCategory) {
             $confirmation = RackConfirmation::query()->firstOrCreate(
                 ['sto_code_id' => $activeSto->id, 'location_id' => $location->id],
                 ['status' => RackConfirmation::STATUS_PENDING],
@@ -83,21 +90,22 @@ class RackConfirmationService
                 'to_status' => $toStatus,
                 'action_by_user_id' => $actor->id,
                 'note' => $note,
-                'metadata' => ['action' => $action],
+                'metadata' => ['action' => $action, 'category' => $locationCategory],
             ]);
 
             $this->activityLog->recordOrFail(
                 $actor,
                 'rack_confirmation.'.$action,
                 $confirmation,
-                ['status' => $fromStatus],
-                ['status' => $toStatus, 'note' => $note],
+                ['status' => $fromStatus, 'category' => $locationCategory],
+                ['status' => $toStatus, 'note' => $note, 'category' => $locationCategory],
             );
 
             return $confirmation->fresh();
         });
 
         Cache::forget('sidebar_badges');
+        OverviewService::forgetAdminDashboardCache();
 
         return $confirmation;
     }

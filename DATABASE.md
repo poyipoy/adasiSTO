@@ -19,8 +19,8 @@ Dokumen ini adalah kontrak database canonical untuk implementasi aktif. Database
 | `name` | Nama tampilan |
 | `username` | Kredensial unik |
 | `password` | Hash Laravel |
-| `role` | `admin` atau `scanner` |
-| `is_validator` | Capability validator untuk scanner; admin selalu dianggap validator oleh model |
+| `role` | `VARCHAR(50)`: `admin`, `scanner`, atau `scanner_fg` (`Operator FG`) |
+| `is_validator` | Capability validator untuk `scanner` RM; `admin` selalu `true`, `scanner_fg` selalu `false` |
 | `is_active` | User nonaktif tidak dapat login |
 
 Tidak ada role database `validator`.
@@ -38,6 +38,7 @@ Kolom utama: `name`, `is_active`, timestamps.
 | Kolom | Aturan |
 |---|---|
 | `plant_id` | FK Plant |
+| `category` | `VARCHAR(30)` (`raw_material` \| `finished_good`, default `raw_material`) |
 | `name` | Nama Location/Rack |
 | `old_location_name` | Nullable |
 | `description` | Nullable, maksimum 255 |
@@ -45,13 +46,13 @@ Kolom utama: `name`, `is_active`, timestamps.
 | `is_active` | Status master |
 | `created_by_user_id` | Actor pembuat, nullable untuk data legacy |
 
-Unique key canonical adalah `(plant_id, name)`. Field legacy `is_confirmed`, `confirmed_by_user_id`, `confirmed_at`, dan `confirmation_note` sementara dipertahankan untuk kompatibilitas; source of truth workflow baru adalah `rack_confirmations`.
+Unique key canonical adalah `(plant_id, category, name)` disertai index komposit `(plant_id, category, is_active)`. Perubahan `category` ditolak (HTTP `422`) apabila lokasi sudah digunakan oleh scan, Request Barcode, atau memiliki riwayat Konfirmasi Rak. Field legacy `is_confirmed`, `confirmed_by_user_id`, `confirmed_at`, dan `confirmation_note` sementara dipertahankan untuk kompatibilitas; source of truth workflow baru adalah `rack_confirmations`.
 
 Penghapusan Location wajib melalui `LocationService`. Location tidak boleh dihapus jika sudah dipakai oleh scan pada STO mana pun, Request Barcode, atau workflow Rack Confirmation yang telah diproses/memiliki history. Row `rack_confirmations` berstatus `pending` tanpa actor, timestamp, note, dan history hanya merupakan placeholder dan boleh dibersihkan bersama Location. Untuk data yang sudah dipakai, gunakan `is_active=false` agar referensi dan audit tetap utuh.
 
 ### 2.5 `master_materials`
 
-Kolom utama: `material_code`, `material_name`, `is_active`, timestamps. Parser/generator hanya menerima material aktif.
+Kolom utama: `material_code`, `material_name`, `density_profile` (`Alloy Steel` | `Carbon Steel` | `High Speed Tool Steel` | `Tool Steel` | `Honed Tube Steel` | `Other` | `steel` | `aluminium`, default `Other`), `is_active`, timestamps. Parser/generator hanya menerima material aktif.
 
 ### 2.6 `master_keterangan`
 
@@ -69,11 +70,14 @@ user_id
 sto_code_id
 plant_id
 location_id
+category
 sto_code
 barcode_raw
 barcode_material
 lot_number
 qty
+unit_kg
+total_kg
 material_code
 material_name
 shape_code
@@ -81,6 +85,8 @@ shape_name
 thickness
 width
 diameter
+d_inner
+d_outer
 length
 keterangan
 scan_source
@@ -88,9 +94,9 @@ created_at
 updated_at
 ```
 
-Index penting mencakup foreign key, `sto_code`, `barcode_material`, `material_code`, `shape_code`, `created_at`, `(user_id, created_at)`, dan `(sto_code, barcode_material)`.
+Index penting mencakup foreign key, `sto_code`, `barcode_material`, `material_code`, `shape_code`, `created_at`, `(user_id, created_at)`, `(sto_code, barcode_material)`, `(sto_code_id, category, created_at)`, dan `(sto_code_id, category, barcode_material, plant_id, location_id)`.
 
-`shape_name` data baru disimpan uppercase. Data lama dinormalisasi saat display melalui `ShapeFormatter`.
+`shape_name` data baru disimpan lowercase (`flat`, `round`, `hollow`). Data lama dinormalisasi saat display melalui `ShapeFormatter`. `category` bernilai `raw_material` atau `finished_good`.
 
 ### 3.2 `scan_result_logs`
 
@@ -116,10 +122,10 @@ Audit aktivitas lintas modul dengan `user_id`, action, subject polymorphic, old/
 
 Snapshot append-only sebelum hard delete scan. Tabel menyimpan:
 
-- ID scan lama dan STO.
+- ID scan lama, `sto_code_id`, dan `category` (`raw_material` | `finished_good`, dengan index `(category, deleted_at)`).
 - Actor delete dan owner scan asli, termasuk snapshot nama.
 - Plant/Location beserta snapshot nama.
-- QR raw, barcode material, material, shape, dimensi, lot, qty, keterangan, dan source scan.
+- QR raw, barcode material, material, shape, dimensi (`thickness`, `width`, `diameter`, `d_inner`, `d_outer`, `length`), lot, qty, berat (`unit_kg`, `total_kg`), keterangan, dan source scan.
 - `deletion_source`: `scan_history`, `admin_scan_results`, atau `material_double`.
 - `deletion_reason`, JSON `snapshot`, waktu scan asli, dan waktu delete.
 
@@ -143,6 +149,8 @@ shape_name
 thickness
 width
 diameter
+d_inner
+d_outer
 length
 lot_number
 qty
@@ -171,10 +179,10 @@ Riwayat setiap print/reprint disimpan di `activity_logs`, bukan tabel print hist
 
 ### 5.1 `material_double_validations`
 
-Status valid per group Active STO dengan unique key:
+Status valid per group Active STO dan kategori dengan unique key (`material_double_cat_unique_group`):
 
 ```text
-(sto_code_id, barcode_material, plant_id, location_id)
+(sto_code_id, category, barcode_material, plant_id, location_id)
 ```
 
 Kolom actor/waktu: `validated_by`, `validated_at`.
@@ -183,7 +191,11 @@ Delete Selected tidak membuat row validasi. Jika group sebelumnya valid lalu dil
 
 Group duplicate dibentuk dari `scan_results` dengan `COUNT(*) > 1`, dikelompokkan juga berdasarkan shape/dimensi agar data berbeda tidak tercampur.
 
+Modul Material Double hanya menulis row `category=raw_material`. Row `finished_good` yang tersisa dari modul FG lama dibiarkan apa adanya (tidak dibaca UI dan tidak dimigrasi).
+
 ## 6. Rack Confirmation
+
+Rack Confirmation hanya ditulis untuk lokasi `raw_material`. Row `rack_confirmations` dan `rack_confirmation_histories` milik lokasi FG dari modul lama dibiarkan apa adanya (histories append-only, tanpa migrasi) dan tetap mengunci perubahan kategori lokasi tersebut.
 
 ### 6.1 `rack_confirmations`
 

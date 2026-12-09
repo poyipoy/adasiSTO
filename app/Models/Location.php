@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StoCategory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ class Location extends Model
 
     protected $fillable = [
         'plant_id',
+        'category',
         'name',
         'old_location_name',
         'description',
@@ -79,5 +81,24 @@ class Location extends Model
     public function scopeUnconfirmed(Builder $query): Builder
     {
         return $query->where('is_confirmed', false);
+    }
+
+    public function scopeForCategory(Builder $query, ?string $category): Builder
+    {
+        if ($category === null || $category === '') {
+            return $query;
+        }
+
+        return $query->where('locations.category', $category);
+    }
+
+    public function isFinishedGood(): bool
+    {
+        return ($this->category ?? StoCategory::RAW_MATERIAL) === StoCategory::FINISHED_GOOD;
+    }
+
+    public function isRawMaterial(): bool
+    {
+        return ! $this->isFinishedGood();
     }
 }

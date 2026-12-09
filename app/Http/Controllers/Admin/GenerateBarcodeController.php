@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GenerateBarcodeRequest;
 use App\Http\Requests\StoreBarcodeRequestRequest;
 use App\Models\BarcodeRequest;
 use App\Models\Location;
@@ -11,6 +12,9 @@ use App\Models\Plant;
 use App\Models\User;
 use App\Services\BarcodeGeneratorService;
 use App\Services\BarcodeRequestService;
+use App\Services\QrGeneratorService;
+use App\Services\ShapeFormatter;
+use App\Support\StoCategory;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +27,7 @@ class GenerateBarcodeController extends Controller
     public function __construct(
         private BarcodeGeneratorService $generator,
         private BarcodeRequestService $barcodeRequests,
+        private QrGeneratorService $qrGenerator,
     ) {}
 
     public function index(): View
@@ -31,7 +36,7 @@ class GenerateBarcodeController extends Controller
 
         return view('admin.generate-barcode', [
             'plants' => Plant::active()->orderBy('name')->limit($filterLimit)->get(),
-            'locations' => Location::active()->orderBy('name')->limit($filterLimit)->get(),
+            'locations' => Location::active()->forCategory(StoCategory::RAW_MATERIAL)->orderBy('name')->limit($filterLimit)->get(),
             'users' => User::active()->orderBy('name')->limit($filterLimit)->get(),
             'materials' => MasterMaterial::active()->orderBy('material_code')->limit($filterLimit)->get(),
         ]);
@@ -94,7 +99,7 @@ class GenerateBarcodeController extends Controller
                 'no' => $recordsFiltered - $start - $index,
                 'material_code' => $row->material_code,
                 'material_name' => $row->material_name,
-                'shape_name' => $row->shape_name,
+                'shape_name' => ShapeFormatter::name($row->shape_code, $row->shape_name),
                 'size' => $row->size,
                 'lot_number' => $row->lot_number,
                 'qty' => 1,
@@ -120,6 +125,7 @@ class GenerateBarcodeController extends Controller
         ]);
 
         $locations = Location::active()
+            ->forCategory(StoCategory::RAW_MATERIAL)
             ->where('plant_id', $validated['plant_id'])
             ->orderBy('name')
             ->get(['id', 'plant_id', 'name']);
@@ -146,13 +152,26 @@ class GenerateBarcodeController extends Controller
     {
         abort_if($barcodeRequest->status !== BarcodeRequest::STATUS_PENDING, 422, 'Request ini sudah diproses.');
         $result = $this->generator->build($barcodeRequest->only([
-            'shape_code', 'material_code', 'thickness', 'width', 'diameter', 'length',
+            'shape_code', 'material_code', 'thickness', 'width', 'diameter', 'd_inner', 'd_outer', 'length',
         ]));
         $material = MasterMaterial::findByCode($barcodeRequest->material_code);
+        $isValid = $result['valid'] && $material !== null;
+        $fullBarcode = $result['barcode_material']
+            ? "{$result['barcode_material']}|{$barcodeRequest->lot_number}|1"
+            : null;
+        $previewQrDataUri = ($isValid && $fullBarcode)
+            ? $this->qrGenerator->generateDataUri($fullBarcode, 160)
+            : null;
+        $shapeName = ShapeFormatter::name($barcodeRequest->shape_code, $barcodeRequest->shape_name);
+        $size = $barcodeRequest->size;
 
         return response()->json([
-            'success' => $result['valid'] && $material !== null,
+            'success' => $isValid,
             'barcode_material' => $result['barcode_material'],
+            'full_barcode' => $fullBarcode,
+            'preview_qr_data_uri' => $previewQrDataUri,
+            'company_name' => config('sto.company_name'),
+            'label_detail' => trim("{$barcodeRequest->material_name} {$shapeName} {$size}"),
             'checks' => [
                 ['label' => 'Material ditemukan di Master', 'ok' => $material !== null, 'detail' => $material?->material_name ?? 'Tidak ditemukan'],
                 ['label' => 'Dimensi valid', 'ok' => $result['valid'], 'detail' => $result['valid'] ? 'Valid' : implode(', ', $result['errors'])],
@@ -163,7 +182,7 @@ class GenerateBarcodeController extends Controller
             'request_data' => [
                 'material_code' => $barcodeRequest->material_code,
                 'material_name' => $barcodeRequest->material_name,
-                'shape_name' => $barcodeRequest->shape_name,
+                'shape_name' => $shapeName,
                 'size' => $barcodeRequest->size,
                 'lot_number' => $barcodeRequest->lot_number,
                 'print_count' => $barcodeRequest->print_count,
@@ -173,15 +192,26 @@ class GenerateBarcodeController extends Controller
         ]);
     }
 
-    public function generate(Request $request, BarcodeRequest $barcodeRequest): JsonResponse
+    public function generate(GenerateBarcodeRequest $request, BarcodeRequest $barcodeRequest): JsonResponse
     {
-        $barcodeRequest = $this->barcodeRequests->generate($request->user(), $barcodeRequest);
+        $validated = $request->validated();
+        $barcodeRequest = $this->barcodeRequests->generate(
+            $request->user(),
+            $barcodeRequest,
+            printCount: isset($validated['print_count']) ? (int) $validated['print_count'] : null,
+        );
+        $shapeName = ShapeFormatter::name($barcodeRequest->shape_code, $barcodeRequest->shape_name);
+        $size = $barcodeRequest->size;
 
         return response()->json([
             'success' => true,
             'message' => 'Barcode berhasil di-generate dan disetujui.',
             'barcode_material' => $barcodeRequest->generated_barcode_material,
             'full_barcode' => $barcodeRequest->full_barcode,
+            'print_count' => $barcodeRequest->print_count,
+            'preview_qr_data_uri' => $this->qrGenerator->generateDataUri($barcodeRequest->full_barcode, 160),
+            'company_name' => config('sto.company_name'),
+            'label_detail' => trim("{$barcodeRequest->material_name} {$shapeName} {$size}"),
             'label_url' => route('admin.generate-barcode.label', $barcodeRequest),
         ], 201);
     }

@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Scanner'">
+<x-layouts.app :title="($isFinishedGood ?? false) ? 'Scanner Finished Good' : 'Scanner'">
 
     @push('styles')
     <style>
@@ -429,7 +429,7 @@
     </style>
     @endpush
 
-    <div class="card" style="margin-bottom: 10px; border-left: 3px solid var(--primary);">
+    <div class="card" style="margin-bottom: 10px;">
                     <div class="scanner-info-grid">
                         <div class="scanner-info-column">
                 <div class="scanner-info-item">
@@ -460,8 +460,8 @@
     </div>
 
     <div class="card" style="margin-bottom:12px;">
+        <x-sto-category-banner :is-finished-good="$isFinishedGood ?? false" context="Scan QR / Barcode" />
         <div class="scan-header" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;">
-            <div class="card-title" style="margin:0;">Scan QR / Barcode</div>
             <div class="scanner-mode-toggle" role="group" aria-label="Scanner Mode">
                 <button type="button" id="autoScanModeBtn" class="active" onclick="setScannerMode('auto')">Auto Scan</button>
                 <button type="button" id="selectBarcodeModeBtn" onclick="setScannerMode('select')">Select Barcode</button>
@@ -488,7 +488,10 @@
                     autocomplete="off"></textarea>
                 <button class="btn btn-primary" type="button" onclick="manualSubmitFromDisplay()">Save</button>
             </div>
-            <div id="debugRawOutput" style="display: none; font-family: monospace; font-size: 11px; color: red; margin-top: 4px;"></div>
+            @if($isFinishedGood ?? false)
+                <div class="text-muted" style="font-size:12px;margin-top:4px;">Format QR Finished Good: awalan huruf A–Z diikuti F/R/H (contoh: <code>SF1H059-00960099B|LOT01|1</code>). Lot dan qty boleh kosong: barcode saja seperti <code>SF1H059-00960099C</code> disimpan dengan lot <code>-</code> dan qty 1.</div>
+            @endif
+            <div id="debugRawOutput" style="display: none; font-size: 11px; color: red; margin-top: 4px;"></div>
             <div id="scanLockBadge" style="display:none;align-items:center;gap:6px;margin-top:6px;padding:6px 10px;background:rgba(255,190,0,0.12);border:1px solid rgba(255,190,0,0.4);border-radius:6px;font-size:12px;color:#b8860b;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span>⏸ Menunggu konfirmasi — scan berikutnya diantrekan otomatis</span>
@@ -511,7 +514,7 @@
                             <span class="recent-barcode mono" style="font-weight:700;color:var(--primary);">{{ $scan->barcode_material }}</span>
                         </div>
                         <div class="recent-detail" style="font-size:11px;color:var(--text-secondary);padding-left:38px;">
-                                    {{ $scan->material_name }} - {{ $scan->shape_name }} - {{ $scan->size }} - {{ $scan->qty }} pcs - {{ $scan->lot_number }}
+                                    {{ $scan->material_name }} - {{ \App\Services\ShapeFormatter::name($scan->shape_code, $scan->shape_name) }} - {{ $scan->size }} - {{ $scan->qty }} pcs - {{ $scan->lot_number }}
                         </div>
                     </div>
                     <div class="recent-actions">
@@ -1070,6 +1073,18 @@
 
             let lastScannedText = '';
             let lastScannedTime = 0;
+            let lastRejectedFrame = '';
+
+            // Mirror dari BarcodeParserService (hanya bagian barcode_material) agar bacaan kamera
+            // yang salah-decode (frame blur / false positive simbologi 1D) tidak langsung dikirim.
+            const barcodeMaterialPattern = @json(($isFinishedGood ?? false)
+                ? '^[A-Z][FRH][A-Z0-9]{2}[0-9]{3}-[0-9]{8}[A-Z]$'
+                : '^R[FRH][A-Z0-9]{2}[0-9]{3}-[0-9]{8}[A-Z]$');
+
+            function looksLikeBarcodeMaterial(text) {
+                const first = String(text || '').split('|')[0].replace(/\s+/g, ' ').trim().toUpperCase();
+                return new RegExp(barcodeMaterialPattern).test(first);
+            }
 
             function showCamera() {
                 document.getElementById('readerWrap').style.display = 'block';
@@ -1131,10 +1146,20 @@
                             return;
                         }
 
+                        // Frame yang tidak menyerupai barcode material hampir pasti salah-decode:
+                        // abaikan dan lanjut scan. Bacaan identik yang berulang tetap dikirim agar
+                        // label yang benar-benar salah tetap mendapat pesan error dari server.
+                        if (!looksLikeBarcodeMaterial(decodedText) && decodedText !== lastRejectedFrame) {
+                            lastRejectedFrame = decodedText;
+                            return;
+                        }
+                        lastRejectedFrame = '';
+
                         lastScannedText = decodedText;
                         lastScannedTime = now;
 
-                        document.getElementById('qrInput').value = decodedText;
+                        // Jangan isi textarea: sisa teks akan menempel di depan scan scanner gun berikutnya.
+                        document.getElementById('qrInput').value = '';
                         submitScan(false, decodedText, 'camera');
                     },
                     () => { }
@@ -1313,7 +1338,7 @@
                 const ctx = selectBarcodeCanvas.getContext('2d');
                 ctx.clearRect(0, 0, width, height);
                 ctx.lineWidth = 3;
-                ctx.font = '700 16px Inter, sans-serif';
+                ctx.font = '700 16px "Source Sans Pro", "Segoe UI", Arial, sans-serif';
 
                 selectBarcodeCandidates.forEach((candidate, index) => {
                     const box = candidate.box || { x: 12, y: 12 + (index * 44), width: Math.min(width - 24, 280), height: 34 };
@@ -1418,7 +1443,7 @@
             function selectDetectedBarcode(value) {
                 if (!value || scanningLocked) return;
 
-                document.getElementById('qrInput').value = value;
+                document.getElementById('qrInput').value = '';
                 submitScan(false, value, 'camera-select');
             }
 

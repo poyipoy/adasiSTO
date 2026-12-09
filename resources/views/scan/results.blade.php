@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Scan History'">
+<x-layouts.app :title="($isFinishedGood ?? false) ? 'Scan History Finished Good' : 'Scan History'">
 
 <div class="enterprise-toolbar">
     <button class="btn btn-primary" type="button" id="refreshBtn" onclick="loadHistory(1)">
@@ -10,7 +10,7 @@
     <a href="{{ route('scan.scanner') }}" class="btn" id="openScannerTab">Scanner</a>
 </div>
 
-<div class="card filter-panel" style="border-top:0;">
+<div class="card filter-panel" style="border-top:0;" data-filter-panel>
     <div class="filter-item">
         <label class="form-label">Tanggal Awal</label>
         <input type="date" id="dateFrom" class="form-control">
@@ -172,10 +172,15 @@
             <tr>
                 <th>No</th>
                 <th>Barcode</th>
+                @if($isFinishedGood ?? false)
+                    <th>Remark</th>
+                @endif
                 <th>Material</th>
                 <th>Shape</th>
+                <th>Size</th>
                 <th>Lot</th>
                 <th>Qty</th>
+                <th>Kg</th>
                 <th>Plant</th>
                 <th>Location</th>
                 <th>Time</th>
@@ -200,6 +205,8 @@
 <script>
     let currentPage = 1;
     let lastPage = 1;
+    const IS_FG = @json($isFinishedGood ?? false);
+    const HISTORY_COLUMN_COUNT = IS_FG ? 14 : 13;
 
     document.getElementById('openScannerTab')?.addEventListener('click', function(event) {
         const url = this.href;
@@ -289,19 +296,28 @@
         }
 
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:16px;">Belum ada hasil scan.</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="${HISTORY_COLUMN_COUNT}" style="text-align:center;color:var(--text-muted);padding:16px;">Belum ada hasil scan.</td></tr>`;
             document.getElementById('historyPagination').style.display = 'none';
             return;
         }
+
+        const formatKgCell = (value) => {
+            if (value === null || value === undefined || value === '') return '-';
+            const num = Number(value);
+            return Number.isFinite(num) ? String(Number(num.toFixed(4))) : '-';
+        };
 
         tbody.innerHTML = rows.map((row, index) => `
             <tr>
                 <td>${meta.total - ((meta.page - 1) * meta.per_page) - index}</td>
                 <td class="mono">${escapeHtml(row.barcode_material)}</td>
+                ${IS_FG ? `<td class="mono">${escapeHtml(row.shape_code || '-')}</td>` : ''}
                 <td>${escapeHtml(row.material_name)}</td>
                 <td>${escapeHtml(row.shape_name)}</td>
+                <td>${escapeHtml(row.size || '-')}</td>
                 <td class="mono">${escapeHtml(row.lot_number)}</td>
                 <td>${escapeHtml(row.qty)}</td>
+                <td>${escapeHtml(formatKgCell(row.total_kg))}</td>
                 <td>${escapeHtml(row.plant || '-')}</td>
                 <td>${escapeHtml(row.location || '-')}</td>
                 <td class="mono">${escapeHtml(row.created_at)}</td>
@@ -362,7 +378,7 @@
         const swal = window.top.Swal || Swal;
         swal.fire({
             title: 'Hapus Scan',
-            html: `Yakin ingin menghapus hasil scan ini?<br><br><div style="padding: 8px; background: #f8f9fa; border: 1px dashed #adb5bd; border-radius: 4px; display: inline-block; font-family: monospace; font-size: 14px; font-weight: bold; color: #0072ce;">${barcode}</div>`,
+            html: `Yakin ingin menghapus hasil scan ini?<br><br><div style="padding: 8px; background: #f8f9fa; border: 1px dashed #adb5bd; border-radius: 4px; display: inline-block; font-size: 14px; font-weight: bold; color: #0072ce;">${barcode}</div>`,
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Ya, Hapus',
@@ -430,6 +446,12 @@
                 }, 300);
             });
         }
+
+        window.StoClearableFilters?.register('.filter-panel', control => {
+            if (control && control.id === 'searchInput') {
+                loadHistory(1);
+            }
+        });
     });
 </script>
 @endpush

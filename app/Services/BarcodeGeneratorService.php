@@ -63,16 +63,16 @@ class BarcodeGeneratorService
         }
 
         // --- 3. Validate dimensions by shape ---
-        if (in_array($shapeCode, ['RF', 'RH'])) {
+        if ($shapeCode === 'RF') {
             $thickness = (int) ($data['thickness'] ?? 0);
             $width = (int) ($data['width'] ?? 0);
             $length = (int) ($data['length'] ?? 0);
 
             if ($thickness <= 0) {
-                $errors[] = "Thickness harus lebih dari 0 untuk shape {$shapeCode}.";
+                $errors[] = 'Thickness harus lebih dari 0 untuk shape RF.';
             }
             if ($width <= 0) {
-                $errors[] = "Width harus lebih dari 0 untuk shape {$shapeCode}.";
+                $errors[] = 'Width harus lebih dari 0 untuk shape RF.';
             }
             if ($length <= 0) {
                 $errors[] = 'Length harus lebih dari 0.';
@@ -99,6 +99,46 @@ class BarcodeGeneratorService
 
             $primary = str_pad((string) $thickness, 3, '0', STR_PAD_LEFT);
             $secondary = str_pad((string) $width, 4, '0', STR_PAD_LEFT)
+                       .str_pad((string) $length, 4, '0', STR_PAD_LEFT);
+
+        } elseif ($shapeCode === 'RH') {
+            $dOuter = (int) ($data['d_outer'] ?? 0);
+            $dInner = (int) ($data['d_inner'] ?? 0);
+            $length = (int) ($data['length'] ?? 0);
+
+            if ($dOuter <= 0) {
+                $errors[] = 'Diameter luar (d_outer) harus lebih dari 0 untuk shape RH.';
+            }
+            if ($dInner <= 0) {
+                $errors[] = 'Diameter dalam (d_inner) harus lebih dari 0 untuk shape RH.';
+            }
+            if ($length <= 0) {
+                $errors[] = 'Length harus lebih dari 0.';
+            }
+            if ($dOuter > 0 && $dInner > 0 && $dInner >= $dOuter) {
+                $errors[] = 'Diameter dalam (d_inner) harus lebih kecil dari diameter luar (d_outer).';
+            }
+
+            if (! empty($errors)) {
+                return ['valid' => false, 'barcode_material' => null, 'errors' => $errors];
+            }
+
+            if ($dOuter > 999) {
+                $errors[] = 'Diameter luar (d_outer) melebihi batas 3 digit (max 999).';
+            }
+            if ($dInner > 9999) {
+                $errors[] = 'Diameter dalam (d_inner) melebihi batas 4 digit (max 9999).';
+            }
+            if ($length > 9999) {
+                $errors[] = 'Length melebihi batas 4 digit (max 9999).';
+            }
+
+            if (! empty($errors)) {
+                return ['valid' => false, 'barcode_material' => null, 'errors' => $errors];
+            }
+
+            $primary = str_pad((string) $dOuter, 3, '0', STR_PAD_LEFT);
+            $secondary = str_pad((string) $dInner, 4, '0', STR_PAD_LEFT)
                        .str_pad((string) $length, 4, '0', STR_PAD_LEFT);
 
         } elseif ($shapeCode === 'RR') {

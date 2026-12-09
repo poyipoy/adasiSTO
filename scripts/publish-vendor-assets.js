@@ -57,5 +57,18 @@ if (!chartJsSource) {
 }
 
 copyFile(chartJsSource, 'public/vendor/chartjs/chart.umd.min.js');
-copyDirectory('node_modules/@fontsource/inter', 'public/vendor/@fontsource/inter');
+fs.rmSync(fromRoot('public/vendor/@fontsource'), { recursive: true, force: true });
+
+const requiredStaticFontAssets = [
+    'public/vendor/source-sans-pro/source-sans-pro.css',
+    'public/vendor/source-sans-pro/WOFF2/TTF/SourceSansPro-Regular.ttf.woff2',
+    'public/vendor/source-sans-pro/WOFF2/TTF/SourceSansPro-Semibold.ttf.woff2',
+    'public/vendor/source-sans-pro/WOFF2/TTF/SourceSansPro-Bold.ttf.woff2',
+];
+
+for (const fontAsset of requiredStaticFontAssets) {
+    if (!fs.existsSync(fromRoot(fontAsset))) {
+        throw new Error(`Missing self-hosted Source Sans Pro asset: ${fontAsset}`);
+    }
+}
 

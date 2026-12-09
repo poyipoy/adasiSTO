@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\BarcodeDeleteHistory;
 use App\Models\ScanResult;
 use App\Models\User;
+use App\Support\StoCategory;
 
 class BarcodeDeleteHistoryService
 {
@@ -30,6 +31,7 @@ class BarcodeDeleteHistoryService
         return BarcodeDeleteHistory::create([
             'original_scan_result_id' => $scanResult->id,
             'sto_code_id' => $scanResult->sto_code_id,
+            'category' => $scanResult->category ?? StoCategory::RAW_MATERIAL,
             'sto_code' => $scanResult->sto_code,
             'deleted_by_user_id' => $actor->id,
             'deleted_by_name' => $actor->name,
@@ -48,9 +50,13 @@ class BarcodeDeleteHistoryService
             'thickness' => $scanResult->thickness,
             'width' => $scanResult->width,
             'diameter' => $scanResult->diameter,
+            'd_inner' => $scanResult->d_inner,
+            'd_outer' => $scanResult->d_outer,
             'length' => $scanResult->length,
             'lot_number' => $scanResult->lot_number,
             'qty' => $scanResult->qty,
+            'unit_kg' => $scanResult->unit_kg,
+            'total_kg' => $scanResult->total_kg,
             'keterangan' => $scanResult->keterangan,
             'scan_source' => $scanResult->scan_source,
             'deletion_source' => $source,

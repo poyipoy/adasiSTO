@@ -15,7 +15,7 @@
     <table>
         <thead>
             <tr>
-                <th>No</th><th>Barcode</th><th>Material</th><th>Shape</th><th>T</th><th>W</th><th>D</th><th>L</th><th>Lot</th><th>Qty</th><th>User</th><th>Plant</th><th>Location/Rack</th><th>STO</th><th>Time</th><th>Status</th>
+                <th>No</th><th>Barcode</th><th>Material</th><th>Shape</th><th>T</th><th>W</th><th>D</th><th>OD</th><th>ID</th><th>L</th><th>Lot</th><th>Qty</th><th>Kg</th><th>User</th><th>Plant</th><th>Location/Rack</th><th>STO</th><th>Time</th><th>Status</th>
             </tr>
         </thead>
         <tbody>
@@ -24,13 +24,16 @@
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $row->barcode_material }}</td>
                     <td>{{ $row->material_name }}</td>
-                    <td>{{ $row->shape_name }}</td>
+                    <td>{{ \App\Services\ShapeFormatter::name($row->shape_code, $row->shape_name) }}</td>
                     <td>{{ $row->thickness }}</td>
                     <td>{{ $row->width }}</td>
                     <td>{{ $row->diameter }}</td>
+                    <td>{{ $row->d_outer }}</td>
+                    <td>{{ $row->d_inner }}</td>
                     <td>{{ $row->length }}</td>
                     <td>{{ $row->lot_number }}</td>
                     <td>{{ $row->qty }}</td>
+                    <td>{{ \App\Services\MaterialWeightService::formatKg($row->total_kg) ?? '-' }}</td>
                     <td>{{ $row->user->name ?? '-' }}</td>
                     <td>{{ $row->plant->name ?? '-' }}</td>
                     <td>{{ $row->location->name ?? '-' }}</td>

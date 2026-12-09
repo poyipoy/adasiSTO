@@ -47,6 +47,11 @@ class UserFactory extends Factory
 
     public function validator(): static
     {
-        return $this->state(fn () => ['role' => 'scanner', 'is_validator' => true]);
+        return $this->state(fn () => ['role' => User::ROLE_SCANNER, 'is_validator' => true]);
+    }
+
+    public function scannerFg(): static
+    {
+        return $this->state(fn () => ['role' => User::ROLE_SCANNER_FG, 'is_validator' => false]);
     }
 }

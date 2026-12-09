@@ -8,11 +8,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
 {
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
 
-        if (!$user || !$user->is_active || $user->role !== $role) {
+        if (! $user || ! $user->is_active || ! in_array($user->role, $roles, true)) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,

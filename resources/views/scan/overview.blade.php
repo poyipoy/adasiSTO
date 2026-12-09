@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Overview'">
+<x-layouts.app :title="($isFinishedGood ?? false) ? 'Overview Finished Good' : 'Overview'">
     @push('head-scripts')
         <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
     @endpush
@@ -181,21 +181,44 @@
             </div>
         </div>
 
-        <div class="stat-card stat-card-location">
-            <div class="stat-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
-                <i class='bx bx-current-location'></i>
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(37, 120, 169, 0.1); color: var(--primary);">
+                <i class='bx bx-package'></i>
             </div>
-            <div class="stat-card-title">Lokasi Terkonfirmasi</div>
-            <div class="stat-card-value">
-                <span
-                    data-card="locations_confirmed">{{ number_format($scanOverview['locations_confirmed'] ?? 0) }}</span>
-                <span style="font-size: 18px; font-weight: 500; color: var(--text-muted);">/ <span
-                        data-card="locations_total">{{ number_format($scanOverview['locations_total'] ?? 0) }}</span></span>
-            </div>
+            <div class="stat-card-title">Total Scan (Kg)</div>
+            <div class="stat-card-value" data-card="total_kg">{{ \App\Services\MaterialWeightService::formatKg($scanOverview['total_kg'] ?? 0) }}</div>
+        </div>
+
+        {{-- Rack Confirmation only covers Raw Material locations. --}}
+        @unless($isFinishedGood ?? false)
+        @php
+            $totLoc = $scanOverview['locations_total'] ?? 0;
+            $rackOverviewCards = [
+                [
+                    'title' => 'Lokasi Tervalidasi',
+                    'key' => 'locations_validated',
+                    'count' => $scanOverview['locations_validated'] ?? 0,
+                    'barId' => 'locationsValidatedProgressBar',
+                    'textId' => 'locationsValidatedProgressText',
+                    'icon' => 'bx-check-shield',
+                    'iconBg' => 'rgba(37, 120, 169, 0.1)',
+                    'iconColor' => 'var(--primary)',
+                ],
+                [
+                    'title' => 'Lokasi Terkonfirmasi',
+                    'key' => 'locations_confirmed',
+                    'count' => $scanOverview['locations_confirmed'] ?? 0,
+                    'barId' => 'locationsProgressBar',
+                    'textId' => 'locationsProgressText',
+                    'icon' => 'bx-current-location',
+                    'iconBg' => 'rgba(25, 127, 76, 0.1)',
+                    'iconColor' => 'var(--success)',
+                ],
+            ];
+        @endphp
+        @foreach($rackOverviewCards as $rackCard)
             @php
-                $conf = $scanOverview['locations_confirmed'] ?? 0;
-                $tot = $scanOverview['locations_total'] ?? 0;
-                $locPercentage = $tot > 0 ? round(($conf / $tot) * 100, 1) : 0;
+                $locPercentage = $totLoc > 0 ? round(($rackCard['count'] / $totLoc) * 100, 1) : 0;
                 if ($locPercentage < 50) {
                     $locColorClass = 'bg-danger';
                     $locTextColorClass = 'text-danger';
@@ -207,17 +230,29 @@
                     $locTextColorClass = 'text-success';
                 }
             @endphp
-            <div
-                style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600;">
-                <div class="progress"
-                    style="height: 6px; flex-grow: 1; margin-right: 12px; background-color: var(--border-color); border-radius: 4px;">
-                    <div class="progress-bar {{ $locColorClass }}" id="locationsProgressBar" role="progressbar"
-                        style="width: {{ $locPercentage }}%; border-radius: 4px;" aria-valuenow="{{ $locPercentage }}"
-                        aria-valuemin="0" aria-valuemax="100"></div>
+            <div class="stat-card stat-card-location">
+                <div class="stat-icon" style="background: {{ $rackCard['iconBg'] }}; color: {{ $rackCard['iconColor'] }};">
+                    <i class='bx {{ $rackCard['icon'] }}'></i>
                 </div>
-                <span class="{{ $locTextColorClass }}" id="locationsProgressText">{{ $locPercentage }}%</span>
+                <div class="stat-card-title">{{ $rackCard['title'] }}</div>
+                <div class="stat-card-value">
+                    <span data-card="{{ $rackCard['key'] }}">{{ number_format($rackCard['count']) }}</span>
+                    <span style="font-size: 18px; font-weight: 500; color: var(--text-muted);">/ <span
+                            data-card="locations_total">{{ number_format($totLoc) }}</span></span>
+                </div>
+                <div
+                    style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600;">
+                    <div class="progress"
+                        style="height: 6px; flex-grow: 1; margin-right: 12px; background-color: var(--border-color); border-radius: 4px;">
+                        <div class="progress-bar {{ $locColorClass }}" id="{{ $rackCard['barId'] }}" role="progressbar"
+                            style="width: {{ $locPercentage }}%; border-radius: 4px;" aria-valuenow="{{ $locPercentage }}"
+                            aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <span class="{{ $locTextColorClass }}" id="{{ $rackCard['textId'] }}">{{ $locPercentage }}%</span>
+                </div>
             </div>
-        </div>
+        @endforeach
+        @endunless
     </div>
 
     @if($validatorOverview)
@@ -275,7 +310,7 @@
 
     @push('scripts')
         <script>
-            Chart.defaults.font.family = "'Inter', 'Segoe UI', Arial, sans-serif";
+            Chart.defaults.font.family = "'Source Sans Pro', 'Segoe UI', Arial, sans-serif";
             Chart.defaults.font.size = 11;
             Chart.defaults.color = '#64748b';
 
@@ -285,6 +320,35 @@
 
             function formatNumber(value) {
                 return new Intl.NumberFormat('id-ID').format(Number(value || 0));
+            }
+
+            function formatKg(value) {
+                return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 }).format(Number(value || 0));
+            }
+
+            function updateLocationProgressBar(barId, textId, count, total) {
+                const percentage = total > 0 ? (count / total * 100).toFixed(1) : 0;
+                const progressBar = document.getElementById(barId);
+                const progressText = document.getElementById(textId);
+                if (!progressBar || !progressText) return;
+
+                progressBar.style.width = `${percentage}%`;
+                progressBar.setAttribute('aria-valuenow', percentage);
+                progressText.textContent = `${percentage}%`;
+
+                progressBar.classList.remove('bg-danger', 'bg-warning', 'bg-success');
+                progressText.classList.remove('text-danger', 'text-warning', 'text-success');
+
+                if (percentage < 50) {
+                    progressBar.classList.add('bg-danger');
+                    progressText.classList.add('text-danger');
+                } else if (percentage < 100) {
+                    progressBar.classList.add('bg-warning');
+                    progressText.classList.add('text-warning');
+                } else {
+                    progressBar.classList.add('bg-success');
+                    progressText.classList.add('text-success');
+                }
             }
 
             function buildBarChart(canvasId, labels, values, indexAxis = 'y', colorIndex = 0) {
@@ -349,37 +413,26 @@
             function renderOverview(payload) {
                 const scan = payload.scan_overview || {};
                 Object.keys(scan).forEach(key => {
-                    const target = document.querySelector(`[data-card="${key}"]`);
-                    if (target) target.textContent = formatNumber(scan[key]);
+                    const targets = document.querySelectorAll(`[data-card="${key}"]`);
+                    const formatted = key === 'total_kg' ? formatKg(scan[key]) : formatNumber(scan[key]);
+                    targets.forEach(target => {
+                        target.textContent = formatted;
+                    });
                 });
 
-                // Update locations progress bar
-                const confirmed = Number(scan['locations_confirmed'] || 0);
-                const total = Number(scan['locations_total'] || 0);
-                const percentage = total > 0 ? (confirmed / total * 100).toFixed(1) : 0;
-
-                const progressBar = document.getElementById('locationsProgressBar');
-                const progressText = document.getElementById('locationsProgressText');
-
-                if (progressBar && progressText) {
-                    progressBar.style.width = `${percentage}%`;
-                    progressBar.setAttribute('aria-valuenow', percentage);
-                    progressText.textContent = `${percentage}%`;
-
-                    progressBar.classList.remove('bg-danger', 'bg-warning', 'bg-success');
-                    progressText.classList.remove('text-danger', 'text-warning', 'text-success');
-
-                    if (percentage < 50) {
-                        progressBar.classList.add('bg-danger');
-                        progressText.classList.add('text-danger');
-                    } else if (percentage < 100) {
-                        progressBar.classList.add('bg-warning');
-                        progressText.classList.add('text-warning');
-                    } else {
-                        progressBar.classList.add('bg-success');
-                        progressText.classList.add('text-success');
-                    }
-                }
+                const totalLocations = Number(scan['locations_total'] || 0);
+                updateLocationProgressBar(
+                    'locationsValidatedProgressBar',
+                    'locationsValidatedProgressText',
+                    Number(scan['locations_validated'] || 0),
+                    totalLocations
+                );
+                updateLocationProgressBar(
+                    'locationsProgressBar',
+                    'locationsProgressText',
+                    Number(scan['locations_confirmed'] || 0),
+                    totalLocations
+                );
 
                 const validator = payload.validator_overview || {};
                 Object.keys(validator).forEach(key => {

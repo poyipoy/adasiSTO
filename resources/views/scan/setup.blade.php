@@ -1,4 +1,4 @@
-<x-layouts.app :title="'Setup STO'">
+<x-layouts.app :title="($isFinishedGood ?? false) ? 'Setup STO Finished Good' : 'Setup STO'">
 
 @push('styles')
 <style>
@@ -70,8 +70,8 @@
 
 <div style="max-width: 560px; margin: 0 auto;">
     @if(!$activeSto)
-        <div class="card" style="border-left: 3px solid var(--danger);">
-            <div class="card-title">STO Tidak Tersedia</div>
+        <div class="card" role="alert" style="border: 1px solid var(--status-error-border, #e09f9f); background: var(--status-error-bg, #f6caca);">
+            <div class="card-title" style="color: var(--status-error-fg, #861111);">STO Tidak Tersedia</div>
             <p style="color: var(--text-secondary); line-height: 1.6;">
                 Tidak ada STO aktif yang tersedia. Silakan hubungi Admin.
             </p>
@@ -80,7 +80,7 @@
         <form action="{{ route('scan.setup.store') }}" method="POST" id="setupForm">
             @csrf
             <div class="card">
-                <div class="card-title">Setup Scan Material</div>
+                <x-sto-category-banner :is-finished-good="$isFinishedGood ?? false" context="Setup Scan" />
 
                 <div class="form-group">
                     <label class="form-label">PIC</label>

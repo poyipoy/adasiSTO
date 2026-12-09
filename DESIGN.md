@@ -29,8 +29,9 @@ STO adalah aplikasi operasional stock opname material melalui QR/barcode.
 | Audience | Perangkat utama | Prioritas UX |
 |---|---|---|
 | Admin | Desktop/laptop | Monitoring padat, filter, tabel besar, validasi, export |
-| Scanner | Ponsel/scanner gun | Scan cepat, touch target besar, feedback langsung |
-| Scanner validator | Ponsel/desktop | Kebutuhan scanner ditambah Material Double |
+| Scanner | Ponsel/scanner gun | Scan cepat RM, touch target besar, feedback langsung |
+| Scanner validator | Ponsel/desktop | Kebutuhan scanner RM ditambah Material Double |
+| Operator FG (`scanner_fg`) | Ponsel/scanner gun | Scan cepat Finished Good (hanya 5 menu: Overview, Setup STO, Scanner, Scan History Finished Good, Material Summary Finished Good) |
 
 Desain harus mendukung koneksi tidak selalu stabil, penggunaan satu tangan, input scanner gun yang cepat, data besar, dan perpindahan halaman berulang.
 
@@ -55,39 +56,44 @@ Hindari landing page, decorative card-heavy layout, nested cards, gradient dekor
 
 ### 4.1 Color system
 
-Gunakan CSS variables layout canonical. Jangan membuat warna status lokal jika token yang sesuai tersedia.
+Gunakan CSS variables layout canonical (selaras dengan palet tema Infor LN Light dan foreground kontras WCAG AA). Jangan membuat warna status lokal jika token yang sesuai tersedia.
 
 | Token | Nilai | Penggunaan |
 |---|---:|---|
-| `--topbar-bg` | `#1d252c` | Topbar |
-| `--sidebar-bg` | `#161719` | Sidebar |
-| `--sidebar-hover` | `#2a2b2f` | Hover sidebar |
-| `--sidebar-active` | `#3d3d42` | Active/floating sidebar |
-| `--sidebar-border` | `#2f3035` | Pemisah sidebar |
-| `--sidebar-text` | `#e2e8f0` | Label sidebar |
-| `--sidebar-icon` | `#cdd5e0` | Icon sidebar |
-| `--workspace-bg` | `#e1e6eb` | Workspace |
-| `--surface` | `#ffffff` | Card, table, modal |
-| `--border` | `#cdd5e0` | Border utama |
-| `--border-light` | `#e2e8f0` | Divider |
-| `--row-hover` | `#f0f0f0` | Hover row |
-| `--row-selected` | `#d3e3fd` | Selected row |
-| `--primary` | `#0066d4` | Primary action |
-| `--primary-dark` | `#0054b3` | Primary hover |
-| `--text` | `#1a1a1a` | Teks utama |
-| `--text-secondary` | `#5c5c5c` | Supporting text |
-| `--text-muted` | `#808b99` | Metadata |
-| `--success` | `#197f4c` | Success/valid |
-| `--warning` | `#f28b00` | Warning/pending |
-| `--danger` | `#b92525` | Error/delete |
-| `--table-header-bg` | `#f5f6f8` | Header tabel |
-| `--table-header-text` | `#5c5c5c` | Label header |
+| `--topbar-bg` | `#383838` | Topbar (`--osp-top-navbar-bg`) |
+| `--topbar-muted` | `#999999` | Teks/elemen sekunder topbar |
+| `--sidebar-bg` | `#26272a` | Sidebar |
+| `--sidebar-hover` | `#4f5359` | Hover sidebar |
+| `--sidebar-active` | `#50535a` | Active/floating sidebar |
+| `--sidebar-border` | `#212224` | Pemisah sidebar |
+| `--sidebar-text` | `#ffffff` | Label sidebar |
+| `--sidebar-icon` | `#e2e8f0` | Icon sidebar |
+| `--workspace-bg` | `#d8d8d8` | Workspace (`--body-bg-color`) |
+| `--surface` | `#ffffff` | Card, table, modal (`osp-bg`) |
+| `--border` | `#b7b7ba` | Border utama (`osp-brd`) |
+| `--border-light` | `#d8d8d8` | Divider (`osp-brd-accent`) |
+| `--row-hover` | `#ebebeb` | Hover row |
+| `--row-selected` | `#c8e9f4` | Selected row (`osp-info-bg`) |
+| `--primary` | `#2578a9` | Primary action (`osp-info-fg`) |
+| `--primary-dark` | `#1d5f8a` | Primary hover & teks aksen |
+| `--text` | `#1a1a1a` | Teks utama (`osp-fg`) |
+| `--text-secondary` | `#5c5c5c` | Supporting text (`osp-icon`) |
+| `--text-muted` | `#5c5c5c` | Metadata |
+| `--success` | `#397514` | Tombol/ikon success |
+| `--warning` | `#683500` | Teks/border warning |
+| `--danger` | `#861111` | Error/delete |
+| `--status-error-bg` / `-fg` | `#f6caca` / `#861111` | Alert, badge, toast error (`osp-error`) |
+| `--status-warn-bg` / `-fg` | `#fbe9bf` / `#683500` | Alert, badge warning/pending (`osp-warn`) |
+| `--status-info-bg` / `-fg` | `#c8e9f4` / `#1d5f8a` | Alert, badge info (`osp-info`) |
+| `--status-success-bg` / `-fg` | `#d5f6c0` / `#134d13` | Alert, badge, toast valid/success (`osp-success`) |
+| `--table-header-bg` | `#d8d8d8` | Header tabel (`osp-hdr-bg`) |
+| `--table-header-text` | `#1a1a1a` | Label header |
 
 Foreground/background wajib memenuhi contrast ratio WCAG AA.
 
 ### 4.2 Typography
 
-Font utama adalah Inter self-hosted, dengan fallback `"Segoe UI", Arial, sans-serif`.
+Font utama adalah Source Sans Pro self-hosted (rilis resmi Adobe Fonts `2.045R-ro/1.095R-it` di `public/vendor/source-sans-pro/source-sans-pro.css`), dengan fallback `"Segoe UI", Arial, sans-serif`.
 
 Letter spacing adalah `0`; ukuran font tidak boleh berubah berdasarkan lebar viewport.
 
@@ -102,7 +108,7 @@ Letter spacing adalah `0`; ukuran font tidak boleh berubah berdasarkan lebar vie
 | Metadata | `10-12px` | Tetap memiliki kontras memadai |
 | KPI value | `22-26px` | Hanya untuk metrik utama |
 
-Barcode, lot, timestamp, dan identifier teknis memakai font monospace. Angka pada tabel memakai tabular numerals bila tersedia. Teks harus membungkus secara wajar; jangan menurunkan ukuran font dinamis hanya agar muat.
+Seluruh teks UI termasuk barcode, lot, timestamp, dan identifier teknis memakai font utama Source Sans Pro. Angka pada tabel memakai tabular numerals bila tersedia. Teks harus membungkus secara wajar; jangan menurunkan ukuran font dinamis hanya agar muat.
 
 ### 4.3 Spacing, border, dan elevation
 
@@ -181,10 +187,16 @@ Dashboard
 
 STO Result
 ??? All Scan Results
+??? History Delete Barcode
 ??? Material Summary
 ??? Material Double
 ??? Konfirmasi Rak
 ??? Generate Barcode
+
+Finished Good
+??? All Scan Results
+??? History Delete Barcode
+??? Material Summary
 
 Master Data
 ??? Master STO
@@ -209,7 +221,20 @@ Scan Material
 
 `Material Double` ditambahkan untuk scanner hanya ketika flag validator aktif. Admin selalu memiliki kemampuan validator dan flag tersebut tidak dapat dinonaktifkan selama role-nya admin.
 
-Menu admin `STO Result` juga memuat `History Delete Barcode` dan `Konfirmasi Rak`. Seluruh scanner melihat `History Delete Barcode` dan `Rack Confirmation`. Scanner validator mendapat tambahan `Generate Barcode` dan `Material Double`; scanner biasa tidak melihat kedua menu tersebut.
+Menu admin `STO Result` juga memuat `History Delete Barcode` dan `Konfirmasi Rak`, sedangkan kategori `Finished Good` tepat di bawahnya hanya memuat 3 menu (`All Scan Results`, `History Delete Barcode`, `Material Summary`) **tanpa** `Generate Barcode`, `Material Double`, dan `Konfirmasi Rak` karena ketiganya khusus Raw Material. Seluruh scanner RM melihat `History Delete Barcode` dan `Rack Confirmation`. Scanner validator mendapat tambahan `Generate Barcode` dan `Material Double`; scanner biasa tidak melihat kedua menu tersebut.
+
+### 6.2.1 Operator FG (`scanner_fg`)
+
+```text
+Scan Finished Good
+??? Overview
+??? Setup STO
+??? Scanner
+??? Scan History Finished Good
+??? Material Summary Finished Good
+```
+
+Operator FG (`scanner_fg`) hanya memiliki 5 menu di atas dan tidak memiliki `Request QR/Barcode`, `History Delete Barcode`, `Konfirmasi Rack`, `Material Double`, maupun `Generate Barcode`. `Material Summary Finished Good` hanya menampilkan scan FG milik operator tersebut.
 
 ### 6.3 Navigation state
 
@@ -254,6 +279,19 @@ Button wajib memiliki `default`, `hover`, `focus`, `disabled`, dan `loading` sta
 Card dipakai untuk unit informasi atau tool yang benar-benar framed, bukan untuk membungkus setiap section. Jangan menaruh card di dalam card. Header card berisi title kiri dan action opsional kanan; body memakai padding `12-16px`.
 
 KPI card memuat label, nilai, konteks waktu/filter, dan opsional indikator perubahan. Nilai tidak boleh menjadi link tersembunyi tanpa affordance.
+
+#### Banner kategori STO
+
+Halaman operator yang tampilannya sama untuk RM dan FG (Setup STO, Scanner) memakai `<x-sto-category-banner>` sebagai judul card, agar operator tidak salah menu. Banner berisi ikon dari sidebar operator (`aria-hidden`: package untuk FG seperti section `Scan Finished Good`, QR penuh untuk RM seperti menu `Scanner`), nama kategori `Finished Good` / `Raw Material` sebagai `h2` (`20px`, semibold, Title Case, letter spacing `0`), dan konteks halaman `13px` (`Setup Scan`, `Scan QR / Barcode`). Bentuknya blok tint dengan border `1px` warna foreground dan radius `2px`, tanpa stripe kiri, shadow, atau animasi.
+
+Pemetaan warna kategori adalah satu sumber untuk banner dan badge (`.badge-category-fg` / `.badge-category-rm`, mis. kolom Category di Master Location):
+
+| Kategori | Background | Foreground/border | Kontras |
+|---|---|---|---:|
+| Finished Good | `--status-warn-bg` `#fbe9bf` | `--status-warn-fg` `#683500` | 8.35:1 |
+| Raw Material | `--status-info-bg` `#c8e9f4` | `--status-info-fg` `#1d5f8a` | 5.37:1 |
+
+Hijau tidak dipakai untuk kategori agar tidak tertukar dengan badge status `OK`. Teks kategori selalu tertulis, jadi warna bukan satu-satunya penanda.
 
 ### 7.4 Charts dan progress
 
@@ -314,9 +352,9 @@ Gunakan istilah yang sama pada badge, filter, modal, export, dan chart. Jangan m
 
 ### 8.2 Identifiers dan quantity
 
-- Barcode material ditampilkan uppercase, monospace, dan dapat disalin.
+- Barcode material ditampilkan uppercase dan dapat disalin.
 - QR raw lengkap hanya ditampilkan saat diperlukan untuk validasi atau audit.
-- Lot menggunakan monospace dan tidak diberi prefix berulang jika kolom sudah bernama Lot.
+- Lot tidak diberi prefix berulang jika kolom sudah bernama Lot.
 - Quantity ditampilkan sebagai `1 pcs`, `2 pcs`, dan seterusnya.
 - Plant dan Location memakai nama yang dikenal user; ID database tidak ditampilkan.
 - Nilai kosong ditampilkan `-`, bukan string `null`.
@@ -337,7 +375,7 @@ Angka dimensi tidak menampilkan trailing `.00`. Desimal non-zero tetap dipertaha
 
 Jangan menampilkan thickness/width untuk Round atau diameter untuk Flat/Hollow. Gunakan simbol `⌀` secara konsisten.
 
-Hollow memakai format `thickness x width x length`, sama seperti Flat, dengan label canonical `HOLLOW`. Nama shape baru selalu uppercase: `FLAT`, `ROUND`, atau `HOLLOW`. Round menggunakan simbol diameter `⌀`.
+Hollow memakai format `thickness x width x length`, sama seperti Flat, dengan label canonical `hollow`. Nama shape baru selalu lowercase: `flat`, `round`, atau `hollow`. Round menggunakan simbol diameter `⌀`.
 
 ### 8.5 Ordering dan overflow
 
@@ -355,7 +393,7 @@ Forgot password menjelaskan hasil request secara netral. Jangan mengungkap apaka
 
 ### 9.2 Admin dashboard dan scanner overview
 
-Admin dashboard bersifat desktop-first: filter global, KPI, chart, lalu Latest Scan server-side maksimal 50 row per page. Semua widget yang dipengaruhi filter harus diperbarui bersama dan menunjukkan loading satu kali per widget.
+Admin dashboard bersifat desktop-first: filter kategori (`Semua Kategori`, `Raw Material`, `Finished Good`), filter Plant & tanggal global, KPI, chart, lalu Latest Scan server-side maksimal 50 row per page. Semua widget yang dipengaruhi filter harus diperbarui bersama dan menunjukkan loading satu kali per widget.
 
 Scanner overview mobile-first memuat activity user dan Scan Overview: Total Today, Valid Scans, Duplicate Scans, dan Invalid Scans. Scanner validator mendapat Validator Overview tambahan: Total Barcode, Valid, Need Check, serta chart jumlah validasi per validator. Data validator bersifat global/realtime dan harus konsisten antarvalidator; chart juga memasukkan admin yang melakukan validasi.
 
@@ -371,6 +409,10 @@ Primary action hanya aktif setelah kombinasi valid. Bila tidak ada STO aktif, ta
 
 Card konteks atas memakai dua kelompok: STO/PIC/Plant di kiri dan Location/Today di kanan; label dan value tetap satu baris bila ruang cukup. Location dapat diganti dan sekaligus memfilter recent scan.
 
+Card input scan dan card Setup STO diawali banner kategori (lihat 7.3) agar halaman RM dan FG tidak tertukar.
+
+Petunjuk format di bawah input FG menyebut bahwa lot dan qty boleh kosong (contoh barcode saja `SF1H059-00960099C` disimpan dengan lot `-` dan qty 1). Input RM tetap meminta format lengkap `barcode|lot|qty`.
+
 Input mendukung scanner gun/manual, kamera Auto Scan, dan Select Barcode:
 
 - Auto Scan mengirim hasil yang valid ke flow store.
@@ -379,13 +421,13 @@ Input mendukung scanner gun/manual, kamera Auto Scan, dan Select Barcode:
 - Kamera default dapat di-hide dan selalu memiliki tombol on/off yang jelas.
 - Duplicate selalu memunculkan warning dan tidak boleh auto-submit hanya karena barcode yang sama dipindai kembali.
 
-Recent scan hanya memuat data Today untuk user dan Location aktif. Row mobile: nomor, barcode satu baris, detail material/shape/size/qty/lot, lalu badge dan delete. Location serta jam berada di bawah action. Format detail tidak memakai prefix Lot, misalnya `HP4MA - Flat - 45 x 30 x 405 - 1 pcs - ST2603`. Gunakan server-side pagination 50 row, terbaru di atas, dan refresh page pertama setelah save.
+Recent scan hanya memuat data Today untuk user dan Location aktif. Row mobile: nomor, barcode satu baris, detail material/shape/size/qty/lot, lalu badge dan delete. Location serta jam berada di bawah action. Format detail tidak memakai prefix Lot, misalnya `HP4MA - flat - 45 x 30 x 405 - 1 pcs - ST2603`. Gunakan server-side pagination 50 row, terbaru di atas, dan refresh page pertama setelah save.
 
 ### 9.5 Scan History dan Material Summary
 
-Scan History hanya menampilkan row yang boleh dilihat scanner login. Filter: Barcode, Material, Plant, Location, dan date range. Option distinct diurutkan berdasarkan penggunaan terbaru. Tabel mencantumkan Location, loading/refresh animation tunggal, dan server-side pagination. Setelah scan baru, initial load maupun refresh harus mengambil data terbaru, bukan cache count dengan row lama.
+Scan History hanya menampilkan row yang boleh dilihat scanner login. Filter: Barcode, Material, Plant, Location, dan date range. Option distinct diurutkan berdasarkan penggunaan terbaru. Tabel mencantumkan Location, loading/refresh animation tunggal, dan server-side pagination. Setelah scan baru, initial load maupun refresh harus mengambil data terbaru, bukan cache count dengan row lama. Scan History Finished Good menambahkan kolom `Remark` setelah Barcode, berisi `shape_code` (2 huruf awal barcode, mis. `SF`).
 
-Material Summary mengelompokkan barcode/material dan menggunakan DataTables server-side. Scanner biasa melihat scope miliknya; scanner validator melihat scope global. Scope tersebut wajib dijelaskan pada heading/filter agar tidak ambigu.
+Material Summary mengelompokkan barcode/material dan menggunakan DataTables server-side. Scanner biasa dan Operator FG melihat scope miliknya; scanner validator melihat scope global. Scope tersebut wajib dijelaskan pada heading/filter agar tidak ambigu (mis. "Menampilkan scan Finished Good milik Anda di STO aktif."). Filter shape FG memakai nama bentuk (`flat`/`round`/`hollow`). Empty state menjelaskan sebab dan langkah berikutnya; kegagalan memuat data tampil sebagai SweetAlert2, bukan `alert()` bawaan DataTables.
 
 ### 9.6 All Scan Results
 
@@ -395,7 +437,7 @@ Add/Edit mengikuti inline editor pada 7.6. Manual data tetap divalidasi backend.
 
 ### 9.7 Material Double
 
-Tabel mengelompokkan duplicate sesuai kontrak backend dan memiliki filter STO, Plant, Location, Material, serta date range. Action canonical:
+Material Double hanya tersedia untuk Raw Material (menu `STO Result`); area Admin `Finished Good` tidak memiliki menu ini. Tabel mengelompokkan duplicate sesuai kontrak backend dan memiliki filter STO, Plant, Location, Material, serta date range. Action canonical:
 
 - Valid: tandai group terverifikasi tanpa menghapus row.
 - Tidak Valid: buka detail modal, pilih row, lalu Delete Selected.
@@ -407,15 +449,15 @@ Detail modal memuat checkbox, No, QR Code, Material, Shape, Size, dan waktu scan
 
 Master STO, Plant, Material, Keterangan, Location, dan User Management memakai pola yang sama: toolbar, server-side table, status, dan action. Form create/edit menggunakan modal atau inline pattern yang konsisten per halaman.
 
-Master Location admin menampilkan Location, PIC, Created At, Status, Action. User Management menampilkan role dan switch Validator; role admin selalu validator aktif dan switch terkunci, sedangkan scanner dapat diubah sesuai permission.
+Master Location admin terpadu menampilkan Plant, Category badge (`Raw Material` / `Finished Good` beserta filter), Location, PIC, Created At, Status, Action. User Management menampilkan role (`Admin`, `Scanner`, `Operator FG`) dan switch Validator; role `Admin` selalu aktif dan terkunci `On`, `Operator FG` selalu non-validator dan terkunci `Off`, sedangkan `Scanner` dapat diubah sesuai permission.
 
 ### 9.9 Barcode, Rack Confirmation, export, dan print
 
-Request QR/Barcode dan Generate Barcode harus membedakan input, preview, hasil, dan command download/print. Preview bukan pengganti validasi backend. Form request dan Add Barcode memiliki input `print_count`; payload QR tetap berakhir `|1`. State aktif tampil sebagai `Pending`, `Approved`, dan `Printed`. Row Printed menyediakan action `Reprint`; data Rejected legacy tetap dapat difilter tetapi tidak memiliki action Reject baru.
+Request QR/Barcode dan Generate Barcode harus membedakan input, preview, hasil, dan command download/print. Preview bukan pengganti validasi backend. Form request dan Add Barcode mewajibkan `lot_number` dan menerima input `print_count` (`>= 1`, dapat disesuaikan saat aksi Generate); payload QR tetap berakhir `|1`. State aktif tampil sebagai `Pending`, `Approved`, dan `Printed`. Row Printed menyediakan action `Reprint`; data Rejected legacy tetap dapat difilter tetapi tidak memiliki action Reject baru.
 
 Generate Barcode tersedia untuk admin dan scanner validator. Tombol Add Barcode hanya tampil untuk admin. Print single dan bulk harus menggunakan jumlah label per request dan tidak boleh mengubah status sebelum PDF selesai dirender.
 
-Rack Confirmation menampilkan identitas rack, total scan valid, actor, waktu, status, dan action dengan vocabulary yang sama seperti bagian 8. Action mengikuti urutan `Pending -> Finished -> Validated -> Confirmed`; scanner melakukan Finish, validator melakukan Validate, dan admin melakukan Confirm. Admin dapat Cancel status non-pending ke Pending dengan alasan wajib. Status selalu scoped ke Active STO.
+Rack Confirmation menampilkan identitas rack, total scan valid, actor, waktu, status, dan action dengan vocabulary yang sama seperti bagian 8. Action mengikuti urutan `Pending -> Finished -> Validated -> Confirmed`; scanner melakukan Finish, validator melakukan Validate, dan admin melakukan Confirm. Modul ini hanya untuk lokasi Raw Material; Finished Good tidak memiliki Konfirmasi Rak, sehingga KPI `Lokasi Tervalidasi` dan `Lokasi Terkonfirmasi` disembunyikan pada Dashboard Admin dengan filter `Finished Good` dan pada Overview Operator FG, serta menghitung lokasi RM saja pada filter `Semua Kategori`. Admin dapat Cancel status non-pending ke Pending dengan alasan wajib minimal 5 karakter. Status selalu scoped ke Active STO.
 
 Export selalu mengikuti filter aktif dan saat ini berjalan secara synchronous dalam request HTTP. UI wajib menampilkan loading yang jelas, menonaktifkan double submit, dan mempertahankan state filter sampai file diterima atau request gagal. Queue worker belum menjadi bagian dari runtime/deployment aktif; migrasi ke queued export adalah pekerjaan arsitektur terpisah.
 
@@ -423,7 +465,7 @@ Print label dikecualikan dari application shell. Gunakan putih/hitam high-contra
 
 ### 9.10 History Delete Barcode
 
-History Delete Barcode adalah halaman read-only server-side. Tabel memprioritaskan barcode, material, owner asli, Plant, Location, actor delete, source, waktu scan asli, dan waktu delete. Action Detail membuka snapshot lengkap tanpa tombol edit, restore, atau delete.
+History Delete Barcode adalah halaman read-only server-side (dengan Export Excel synchronous sesuai scope filter). Tabel memprioritaskan barcode, material, owner asli, Plant, Location, actor delete, source, waktu scan asli, dan waktu delete. Action Detail membuka informasi terstruktur lengkap tanpa menampilkan raw JSON code dan tanpa tombol edit, restore, atau delete.
 
 Admin melihat seluruh history. Scanner/validator hanya melihat delete yang dilakukan olehnya atau scan asli miliknya. Source ditampilkan sebagai `Scan History`, `All Scan Results`, atau `Material Double`. Empty state dan filter harus mengikuti scope authorization tersebut.
 
@@ -458,7 +500,7 @@ Admin melihat seluruh history. Scanner/validator hanya melihat delete yang dilak
 
 1. Gunakan `resources/views/components/layouts/app.blade.php` melalui `<x-layouts.app>`.
 2. Gunakan CSS variables layout existing; token baru harus reusable, bernama semantik, dan ditambahkan pada sumber canonical.
-3. Asset harus self-hosted. Stack aktif: Inter, jQuery, DataTables, SweetAlert2, Chart.js, html5-qrcode, serta Boxicons/inline SVG.
+3. Asset harus self-hosted. Stack aktif: Source Sans Pro (`public/vendor/source-sans-pro/source-sans-pro.css`, rilis Adobe Fonts `2.045R-ro/1.095R-it`), jQuery, DataTables, SweetAlert2, Chart.js, html5-qrcode, serta Boxicons/inline SVG.
 4. Halaman workspace wajib kompatibel dengan `html.is-iframe` dan event sinkronisasi tab/sidebar existing.
 5. Data besar wajib DataTables/server-side atau pagination server-side khusus mobile.
 6. Gunakan helper global existing untuk confirm, toast, CSRF fetch, dan loading bila tersedia; jangan membuat implementasi duplikat per halaman.

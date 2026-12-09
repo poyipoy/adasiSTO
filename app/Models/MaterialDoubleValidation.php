@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ class MaterialDoubleValidation extends Model
 
     protected $fillable = [
         'sto_code_id',
+        'category',
         'barcode_material',
         'plant_id',
         'location_id',
@@ -44,5 +46,14 @@ class MaterialDoubleValidation extends Model
     public function stoCode(): BelongsTo
     {
         return $this->belongsTo(StoCode::class);
+    }
+
+    public function scopeForCategory(Builder $query, ?string $category): Builder
+    {
+        if ($category === null || $category === '') {
+            return $query;
+        }
+
+        return $query->where('material_double_validations.category', $category);
     }
 }
